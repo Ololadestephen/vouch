@@ -11,6 +11,7 @@ import {
 import { loadConfig } from "../config.js";
 
 const MEMPOOL_API = "https://mempool.space/signet/api";
+const DEPOSIT_FEE_SATS = 1n;
 
 type Utxo = { txid: string; vout: number; value: number; status: { confirmed: boolean } };
 
@@ -41,7 +42,7 @@ async function claimFor(label: string, address: string | undefined, pubKey: stri
     console.log(`${label}: ${utxo.txid}:${utxo.vout} (${utxo.value} sats) depositStatus ${JSON.stringify(status)}`);
     if (status.claimed !== false) continue;
     const nonce = await getAccountNonce(Buffer.from(pubKey, "hex"), { baseUrl: rpcUrl });
-    const draft = buildTachiTxDeposit({ userXOnly: Buffer.from(pubKey, "hex"), amountSats: BigInt(utxo.value), nonce });
+    const draft = buildTachiTxDeposit({ userXOnly: Buffer.from(pubKey, "hex"), amountSats: BigInt(utxo.value), nonce, feeSats: DEPOSIT_FEE_SATS });
     const signed = await signTachiTx(draft, signerFor(privateKey, pubKey) as never);
     const result = await broadcastTachiTx(signed, { url: `${rpcUrl}/tachi_txBroadcastSync` });
     await waitForVtxoCommit(vtxoIdFromDeposit(signed), { baseUrl: rpcUrl });
