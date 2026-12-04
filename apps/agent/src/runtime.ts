@@ -6,7 +6,7 @@ import { createHederaX402Middleware } from "./chains/hedera/x402.js";
 import type { AgentConfig } from "./config.js";
 import { createPriceResolver } from "./pricing/resolver.js";
 import { createQuorumService } from "./quorum/service.js";
-import { type SourceFetcher, createPriceSourceFetcher } from "./quorum/sources.js";
+import { type SourceFetcher, createPriceSourceFetcher, fetchPriceSources } from "./quorum/sources.js";
 import { createReceiptService } from "./receipts/service.js";
 import { createEcdsaSigner } from "./signing/signer.js";
 import { ReceiptsStore } from "./storage/receipts-db.js";
@@ -36,6 +36,7 @@ export function createAgentRuntime(config: AgentConfig, fetchSources?: SourceFet
     hcsLedgerTopicId,
   });
   const quorum = createQuorumService(fetchSources ?? createPriceSourceFetcher(paidSource));
+  const quoteQuorum = createQuorumService(fetchSources ?? fetchPriceSources);
   const receipts = createReceiptService({
     store,
     signer: createEcdsaSigner(agentPrivateKey),
@@ -53,7 +54,7 @@ export function createAgentRuntime(config: AgentConfig, fetchSources?: SourceFet
     resolvePrice: createPriceResolver({
       getBasePriceAtomic: () => books.getCurrentBasePriceAtomic(),
       asset: config.usdcTokenId,
-      quorum,
+      quoteQuorum,
     }),
   });
 
@@ -61,7 +62,7 @@ export function createAgentRuntime(config: AgentConfig, fetchSources?: SourceFet
   batcher.start();
 
   return {
-    app: createAgentApp({ config, x402Middleware, quorum, receipts, books }),
+    app: createAgentApp({ config, x402Middleware, quorum, quoteQuorum, receipts, books }),
     books,
     close: () => {
       books.stopPricingLoop();

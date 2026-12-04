@@ -11,12 +11,11 @@ import {
 import { PRICE_DESCRIPTION, readSettlement } from "./chains/hedera/x402.js";
 import type { BooksService } from "./books/types.js";
 import type { AgentConfig } from "./config.js";
-import { quotePriceAtomic } from "./pricing/pricing.js";
+import { quoteAtomicFor } from "./pricing/resolver.js";
 import { parsePriceQuery } from "./pricing/query.js";
 import { InsufficientSourcesError } from "./quorum/engine.js";
 import type { QuorumService } from "./quorum/service.js";
-import { SUPPORTED_PAIRS } from "./quorum/types.js";
-import type { QuorumStatus } from "./quorum/types.js";
+import { type QuorumStatus, SUPPORTED_PAIRS } from "./quorum/types.js";
 import { type HcsMessageFetcher, PRICE_ENDPOINT, type ReceiptService, parsePricePayload } from "./receipts/service.js";
 import type { StoredReceipt } from "./storage/receipts-db.js";
 
@@ -31,6 +30,7 @@ export type AgentAppOptions = {
   config: AgentConfig;
   x402Middleware: MiddlewareHandler;
   quorum: QuorumService;
+  quoteQuorum: QuorumService;
   receipts: ReceiptService;
   books: BooksService;
   fetchHcsMessage?: HcsMessageFetcher;
@@ -42,7 +42,7 @@ function parseLimit(raw: string | null): number {
 }
 
 export function createAgentApp(options: AgentAppOptions): Hono {
-  const { config, x402Middleware, quorum, receipts, books } = options;
+  const { config, x402Middleware, quorum, quoteQuorum, receipts, books } = options;
   const fetchHcsMessage: HcsMessageFetcher =
     options.fetchHcsMessage ?? ((topicId, sequence) => fetchTopicMessage(config.mirrorUrl, topicId, sequence));
   const settlementReader = new x402HTTPClient(new x402Client());
@@ -255,9 +255,10 @@ export function createAgentApp(options: AgentAppOptions): Hono {
     if (receipt.hcs) {
       books.recordHcsAnswerFee({ receiptId: receipt.id, txId: receipt.hcs.transactionId, timestamp: receipt.createdAt });
     }
-    const priceAtomic = quotePriceAtomic({
+    const priceAtomic = await quoteAtomicFor({
+      quoteQuorum,
+      query,
       basePriceAtomic: books.getCurrentBasePriceAtomic(),
-      status: evaluation.status,
     });
     c.header(RECEIPT_ID_HEADER, receipt.id);
     c.header(PRICE_ATOMIC_HEADER, priceAtomic);

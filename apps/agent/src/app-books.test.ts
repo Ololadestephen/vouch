@@ -1,5 +1,51 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { createPriceResolver } from "./pricing/resolver.js";
+import { createQuorumService } from "./quorum/service.js";
+import { createPriceSourceFetcher } from "./quorum/sources.js";
 import { ORACLE_GROUP, build, get, paid } from "./test-support/app-fixture.js";
+
+function freeFetch(prices: [number, number, number, number]) {
+  const [coinbase, kraken, okx, saucerswap] = prices;
+  return (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("coinbase")) return new Response(JSON.stringify({ data: { amount: String(coinbase) } }));
+    if (url.includes("kraken")) return new Response(JSON.stringify({ result: { X: { c: [String(kraken)] } } }));
+    if (url.includes("okx")) return new Response(JSON.stringify({ data: [{ last: String(okx) }] }));
+    return new Response(JSON.stringify({ priceUsd: String(saucerswap) }));
+  }) as typeof fetch;
+}
+
+describe("free-only 402 quoting", () => {
+  const request = { adapter: { getQueryParam: (name: string) => (name === "pair" ? "HBAR-USDC" : undefined) } };
+
+  function resolverWith(prices: [number, number, number, number]) {
+    const fetchPrice = vi.fn();
+    const paidSource = { fetchPrice };
+    const quoteQuorum = createQuorumService(createPriceSourceFetcher(undefined, freeFetch(prices)));
+    const resolve = createPriceResolver({ getBasePriceAtomic: () => "5000", asset: "0.0.429274", quoteQuorum });
+    return { fetchPrice, paidSource, resolve };
+  }
+
+  it("quotes the full price when the free sources agree, without paying oracle7", async () => {
+    const { fetchPrice, resolve } = resolverWith([0.048, 0.0481, 0.0479, 0.04805]);
+    expect(await resolve(request)).toEqual({ amount: "5000", asset: "0.0.429274" });
+    expect(fetchPrice).not.toHaveBeenCalled();
+  });
+
+  it("quotes half price when the free sources disagree, without paying oracle7", async () => {
+    const { fetchPrice, resolve } = resolverWith([0.04, 0.05, 0.06, 0.07]);
+    expect(await resolve(request)).toEqual({ amount: "2500", asset: "0.0.429274" });
+    expect(fetchPrice).not.toHaveBeenCalled();
+  });
+
+  it("only pays oracle7 through the full quorum that serves paid requests", async () => {
+    const { fetchPrice, paidSource } = resolverWith([0.048, 0.0481, 0.0479, 0.04805]);
+    fetchPrice.mockResolvedValue({ source: "oracle7", value: 0.048, fetchedAt: "t", sourceHash: "0x" });
+    const fullQuorum = createQuorumService(createPriceSourceFetcher(paidSource, freeFetch([0.048, 0.0481, 0.0479, 0.04805])));
+    expect((await fullQuorum.getEvaluation("HBAR-USDC", 50)).sources).toHaveLength(5);
+    expect(fetchPrice).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe("books and adaptive pricing", () => {
   it("records sale revenue, the HCS fee and the oracle7 cost link so /v1/books shows positive margin", async () => {

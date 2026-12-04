@@ -31,8 +31,11 @@ const sample = (source: string, value: number): RawPriceSample => ({
   sourceHash: `0x${source}`,
 });
 
-export function build(options: { values?: number[]; middleware?: MiddlewareHandler; balanceUsdc?: number } = {}) {
+export function build(
+  options: { values?: number[]; quoteValues?: number[]; middleware?: MiddlewareHandler; balanceUsdc?: number } = {},
+) {
   const values = options.values ?? [0.1, 0.1001, 0.0999];
+  const quoteValues = options.quoteValues ?? values;
   const published = new Map<number, AnswerHcsEnvelope>();
   const quorum: QuorumService = {
     async getEvaluation(pair: SupportedPair, toleranceBps: number) {
@@ -46,6 +49,15 @@ export function build(options: { values?: number[]; middleware?: MiddlewareHandl
   const db = openSqlite(":memory:");
   const ledger = new LedgerStore(db);
   const receiptStore = new ReceiptsStore(db);
+  const quoteQuorum: QuorumService = {
+    async getEvaluation(pair: SupportedPair, toleranceBps: number) {
+      return evaluatePriceQuorum({
+        pair,
+        samples: quoteValues.map((value, i) => sample(`q${i}`, value)),
+        tolerancePct: toleranceBps / 10_000,
+      });
+    },
+  };
   const receipts = createReceiptService({
     store: receiptStore,
     signer: createEcdsaSigner(PRIVATE_KEY),
@@ -85,6 +97,7 @@ export function build(options: { values?: number[]; middleware?: MiddlewareHandl
   const app = createAgentApp({
     config,
     quorum,
+    quoteQuorum,
     receipts,
     books,
     x402Middleware: options.middleware ?? (async (_c, next) => next()),

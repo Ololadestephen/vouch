@@ -67,6 +67,13 @@ describe("GET /v1/price", () => {
     expect(body).toMatchObject({ pair: "BTC-USD", status: "DISPUTED", priceAtomic: "2500", tolerancePct: 0.01 });
   });
 
+  it("charges the quoted price even when the full quorum later disagrees with the free-only quote", async () => {
+    const { app } = build({ values: [0.1, 0.1001, 0.0999], quoteValues: [0.08, 0.1, 0.12] });
+    const { body, headers } = await get(app, "/v1/price");
+    expect(body).toMatchObject({ status: "AGREED", priceAtomic: "2500" });
+    expect(headers.get("X-Vouch-Price-Atomic")).toBe("2500");
+  });
+
   it("rejects unsupported pairs and bad tolerance with 400 before the payment middleware", async () => {
     let paymentCalls = 0;
     const { app } = build({
