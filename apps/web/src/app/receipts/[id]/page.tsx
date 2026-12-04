@@ -16,6 +16,9 @@ function headline(receipt: ReceiptDetail): { query: string; value: string } {
   return { query: receipt.pair ?? "", value: receipt.price === undefined ? "n/a" : formatPrice(receipt.price) };
 }
 
+const CHAIN_LABELS: Record<string, string> = { "hedera:testnet": "Hedera testnet", "hedera:mainnet": "Hedera mainnet" };
+const chainLabel = (chain: string): string => CHAIN_LABELS[chain] ?? chain;
+
 export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const receipt = await getReceipt(id);
@@ -41,7 +44,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
       </h1>
       <p>
         <span className="mono value-big">{value}</span> <StatusPill status={receipt.status} />{" "}
-        <span className="badge">{receipt.chain === "hedera:testnet" ? "Hedera testnet" : receipt.chain}</span>{" "}
+        <span className="badge">{chainLabel(receipt.chain)}</span>{" "}
         <span className="muted">{formatTime(receipt.timestamp)}</span>
       </p>
       {receipt.endpoint === "/v1/signal" ? (
@@ -50,7 +53,10 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
           <Headlines headlines={receipt.headlines} feeds={receipt.feeds} />
         </>
       ) : (
-        <PriceSources sources={receipt.sources} failed={receipt.failedSources} />
+        <>
+          {receipt.notice ? <p className="notice">{receipt.notice}</p> : null}
+          <PriceSources sources={receipt.sources} failed={receipt.failedSources} />
+        </>
       )}
       <ProofBox receipt={receipt} />
     </main>

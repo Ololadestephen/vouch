@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { TachiInfoCard } from "../../components/TachiInfoCard";
-import { getTachiBooks } from "../../lib/api";
+import { MainnetCard } from "../../components/agent/MainnetCard";
+import { getIdentity, getTachiBooks } from "../../lib/api";
 
 export const metadata: Metadata = { title: "Docs · Vouch" };
 
@@ -68,7 +69,7 @@ async function readLivePrice(agentUrl: string): Promise<string | null> {
 
 export default async function Docs() {
   const agentUrl = process.env.NEXT_PUBLIC_AGENT_URL ?? DEFAULT_AGENT_URL;
-  const [atomic, tachi] = await Promise.all([readLivePrice(agentUrl), getTachiBooks()]);
+  const [atomic, tachi, identity] = await Promise.all([readLivePrice(agentUrl), getTachiBooks(), getIdentity()]);
 
   return (
     <main>
@@ -122,6 +123,8 @@ export default async function Docs() {
         <h2>x402 v2 payment flow</h2>
         <pre className="mono">{FLOW}</pre>
       </section>
+
+      {identity?.mainnet ? <MainnetCard mainnet={identity.mainnet} /> : null}
 
       {tachi?.configured ? <TachiInfoCard tachi={tachi} variant="docs" /> : null}
 

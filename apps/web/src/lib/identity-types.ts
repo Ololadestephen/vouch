@@ -34,7 +34,20 @@ export type EnsIdentity = {
 
 export type Directory = { name: string; url: string; resources?: string[]; uaid?: string; agentId?: string };
 
+export type MainnetInfo = {
+  network: string;
+  agentAccountId: string;
+  usdcTokenId: string;
+  hcsAnswersTopicId: string | null;
+  hcsLedgerTopicId: string | null;
+  facilitator: string;
+  mirrorUrl: string;
+  priceSources: string;
+  booksUrl: string;
+};
+
 export type Identity = {
+  mainnet: MainnetInfo | null;
   hedera: {
     network: string;
     accountId: string | null;

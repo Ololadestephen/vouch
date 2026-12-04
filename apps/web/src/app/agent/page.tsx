@@ -1,6 +1,7 @@
 import { DirectoriesCard } from "../../components/agent/DirectoriesCard";
 import { HealthCard } from "../../components/agent/HealthCard";
 import { IdentityCard } from "../../components/agent/IdentityCard";
+import { MainnetCard } from "../../components/agent/MainnetCard";
 import { PolicyCard } from "../../components/agent/PolicyCard";
 import { TachiInfoCard } from "../../components/TachiInfoCard";
 import { getBooks, getHealth, getIdentity, getReceipts, getTachiBooks } from "../../lib/api";
@@ -28,6 +29,7 @@ export default async function AgentPage() {
           <p className="muted">The identity record is unavailable right now because the agent is unreachable.</p>
         </section>
       )}
+      {identity?.mainnet ? <MainnetCard mainnet={identity.mainnet} /> : null}
       <PolicyCard books={books} />
       <DirectoriesCard directories={identity?.directories ?? null} />
       {tachi?.configured ? <TachiInfoCard tachi={tachi} variant="agent" /> : null}

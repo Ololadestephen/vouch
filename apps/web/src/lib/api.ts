@@ -9,6 +9,10 @@ export const AGENT_URL = (process.env.NEXT_PUBLIC_AGENT_URL ?? "https://usevouch
 
 export const HASHSCAN = "https://hashscan.io/testnet";
 
+export type HederaNetworkParam = "testnet" | "mainnet";
+
+export const hashScanFor = (chain: string): string => (chain === "hedera:mainnet" ? "https://hashscan.io/mainnet" : HASHSCAN);
+
 export type ReceiptRow = {
   receiptId: string;
   endpoint: string;
@@ -32,8 +36,9 @@ async function getJson<T>(path: string): Promise<T | null> {
 }
 
 export const getHealth = () => getJson<Health>("/health");
-export const getBooks = () => getJson<Books>("/v1/books");
-export type ReceiptFilters = { endpoint?: string; status?: string; buyer?: string; limit?: number };
+export const getBooks = (network: HederaNetworkParam = "testnet") =>
+  getJson<Books>(network === "mainnet" ? "/v1/books?network=mainnet" : "/v1/books");
+export type ReceiptFilters = { endpoint?: string; status?: string; buyer?: string; limit?: number; network?: HederaNetworkParam };
 
 export async function getReceipts(filters: ReceiptFilters = {}): Promise<ReceiptRow[] | null> {
   const params = new URLSearchParams({ limit: String(filters.limit ?? 15) });
@@ -41,6 +46,7 @@ export async function getReceipts(filters: ReceiptFilters = {}): Promise<Receipt
     const value = filters[key];
     if (value) params.set(key, value);
   }
+  if (filters.network === "mainnet") params.set("network", "mainnet");
   return (await getJson<{ receipts: ReceiptRow[] }>(`/v1/receipts?${params}`))?.receipts ?? null;
 }
 

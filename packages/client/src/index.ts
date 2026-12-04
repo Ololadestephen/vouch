@@ -22,7 +22,7 @@ export type VouchClientConfig = {
   baseUrl?: string;
   accountId?: string;
   privateKey?: string;
-  network?: "hedera:testnet";
+  network?: "hedera:testnet" | "hedera:mainnet";
   fetch?: typeof globalThis.fetch;
 };
 
@@ -81,8 +81,9 @@ export class VouchClient {
     return this.getJson<ReceiptVerifyResponse>(`${this.receiptUrl(id)}/verify`);
   }
 
-  books(): Promise<BooksResponse> {
-    return this.getJson<BooksResponse>(`${this.baseUrl}/v1/books`);
+  books(network: "testnet" | "mainnet" = "testnet"): Promise<BooksResponse> {
+    const query = network === "mainnet" ? "?network=mainnet" : "";
+    return this.getJson<BooksResponse>(`${this.baseUrl}/v1/books${query}`);
   }
 
   health(): Promise<HealthResponse> {

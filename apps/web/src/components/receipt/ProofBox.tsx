@@ -1,10 +1,11 @@
-import { HASHSCAN, shortAccount } from "../../lib/api";
+import { hashScanFor, shortAccount } from "../../lib/api";
 import type { ReceiptDetail } from "../../lib/receipt-types";
 import { HashChip } from "../HashChip";
 import { VerifyReceiptButton } from "../VerifyReceiptButton";
 
 export function ProofBox({ receipt }: { receipt: ReceiptDetail }) {
   const { hcs, payment } = receipt;
+  const hashScan = hashScanFor(receipt.chain);
   const paid = payment?.priceAtomic ? Number(payment.priceAtomic) / 1_000_000 : null;
   return (
     <section className="card">
@@ -20,7 +21,7 @@ export function ProofBox({ receipt }: { receipt: ReceiptDetail }) {
         </dd>
         <dt>Signer</dt>
         <dd>
-          <HashChip value={receipt.signerAddress} href={`${HASHSCAN}/account/${receipt.signerAddress}`} />
+          <HashChip value={receipt.signerAddress} href={`${hashScan}/account/${receipt.signerAddress}`} />
         </dd>
         <dt>HCS topic and sequence</dt>
         <dd>
@@ -41,7 +42,7 @@ export function ProofBox({ receipt }: { receipt: ReceiptDetail }) {
               {payment.buyerAccountId ? (
                 <>
                   {" "}
-                  from <a href={`${HASHSCAN}/account/${payment.buyerAccountId}`}>{payment.buyerAccountId}</a>
+                  from <a href={`${hashScan}/account/${payment.buyerAccountId}`}>{payment.buyerAccountId}</a>
                 </>
               ) : null}
               {paid === null ? "" : ` · ${paid.toFixed(6)} USDC`}

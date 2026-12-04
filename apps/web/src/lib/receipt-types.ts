@@ -36,6 +36,8 @@ export type ReceiptDetail = {
   signerAddress: `0x${string}`;
   payloadJson: string;
   pair?: string;
+  sourcePolicy?: string;
+  notice?: string;
   price?: number;
   spreadPct?: number;
   tolerancePct?: number;

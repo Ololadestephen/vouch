@@ -1,4 +1,5 @@
-import { AGENT_URL, formatUsd, getBooks, getTachiBooks } from "../../lib/api";
+import { AGENT_URL, type HederaNetworkParam, formatUsd, getBooks, getTachiBooks } from "../../lib/api";
+import { NetworkSwitch } from "../../components/NetworkSwitch";
 import { BooksChart } from "../../components/books/BooksChart";
 import { LedgerTable } from "../../components/books/LedgerTable";
 import { MarginTable } from "../../components/books/MarginTable";
@@ -8,13 +9,20 @@ import { KpiStrip } from "../../components/KpiStrip";
 
 export const dynamic = "force-dynamic";
 
-export default async function BooksPage() {
-  const [books, tachi] = await Promise.all([getBooks(), getTachiBooks()]);
+export default async function BooksPage({ searchParams }: { searchParams: Promise<{ network?: string }> }) {
+  const network: HederaNetworkParam = (await searchParams).network === "mainnet" ? "mainnet" : "testnet";
+  const mainnet = network === "mainnet";
+  const [books, tachi] = await Promise.all([getBooks(network), mainnet ? Promise.resolve(null) : getTachiBooks()]);
   if (!books) {
     return (
       <main>
-        <h1>Books</h1>
-        <p className="muted">The books are unavailable right now because the agent is unreachable.</p>
+        <div className="books-head">
+          <h1>Books</h1>
+          <NetworkSwitch basePath="/books" active={network} />
+        </div>
+        <p className="muted">
+          {mainnet ? "Mainnet books are unavailable right now." : "The books are unavailable right now because the agent is unreachable."}
+        </p>
       </main>
     );
   }
@@ -24,10 +32,13 @@ export default async function BooksPage() {
   return (
     <main>
       <div className="books-head">
-        <h1>Books</h1>
+        <h1>
+          Books {mainnet ? <span className="badge">Hedera mainnet</span> : null}
+        </h1>
+        <NetworkSwitch basePath="/books" active={network} />
         <span className="mono">
           <a href={books.hcsLedgerTopicUrl}>HCS ledger {books.hcsLedgerTopicId}</a> ·{" "}
-          <a href={`${AGENT_URL}/v1/books.csv`}>Export CSV</a>
+          <a href={`${AGENT_URL}/v1/books.csv${mainnet ? "?network=mainnet" : ""}`}>Export CSV</a>
         </span>
       </div>
       <KpiStrip books={books} />

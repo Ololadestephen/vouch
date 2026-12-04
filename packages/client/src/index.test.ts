@@ -63,6 +63,20 @@ describe("VouchClient calls", () => {
     expect(calls).toEqual(["http://x/v1/books", "http://x/health", "http://x/.well-known/agent.json", "http://x/.well-known/ucp", "http://x/v1/identity"]);
   });
 
+  it("reads mainnet books and builds a mainnet paid client", async () => {
+    const { calls, client: c } = client({ summary: { paidCallsTotal: 1 } });
+    expect((await c.books("mainnet")).summary.paidCallsTotal).toBe(1);
+    await c.books();
+    expect(calls).toEqual(["http://x/v1/books?network=mainnet", "http://x/v1/books"]);
+    const paid = createVouchClient({
+      baseUrl: "http://x",
+      accountId: "0.0.10976863",
+      privateKey: PrivateKey.generateECDSA().toStringRaw(),
+      network: "hedera:mainnet",
+    });
+    expect(paid.priceUrl()).toBe("http://x/v1/price?pair=HBAR-USDC");
+  });
+
   it("keeps the get* aliases", async () => {
     const { calls, client: c } = client({});
     await Promise.all([c.getPrice("BTC-USD"), c.getSignal("BTC"), c.getReceipt("r"), c.verifyReceipt("r"), c.getBooks(), c.getHealth()]);
