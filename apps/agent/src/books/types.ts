@@ -31,6 +31,7 @@ export type BooksServiceDeps = {
   agentAccountId: string;
   hcsLedgerTopicId: string;
   seed?: SeedConfig;
+  pricingWindowMs?: number;
   now?: () => number;
 };
 
@@ -82,6 +83,7 @@ export type BooksResponse = {
     currentBasePriceAtomic: string;
     paidInputsPaused: boolean;
     recentChanges: PriceChangeRecord[];
+    lastEvaluation: { action: string; reason: string; evaluatedAt: string } | null;
   };
   entries: (LedgerEvent & {
     hashScanTxUrl: string | null;

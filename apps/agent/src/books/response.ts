@@ -12,6 +12,7 @@ export type BooksResponseInput = {
   events: LedgerEvent[];
   receipts: StoredReceipt[];
   recentChanges: PriceChangeRecord[];
+  lastEvaluation: BooksResponse["pricingPolicy"]["lastEvaluation"];
   currentBasePriceAtomic: string;
   paidInputsPaused: boolean;
 };
@@ -72,6 +73,7 @@ export function buildBooksResponse(input: BooksResponseInput): BooksResponse {
       currentBasePriceAtomic: input.currentBasePriceAtomic,
       paidInputsPaused: input.paidInputsPaused,
       recentChanges: input.recentChanges,
+      lastEvaluation: input.lastEvaluation,
     },
     entries: [...events].reverse().map((event) => ({
       ...event,

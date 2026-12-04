@@ -1,8 +1,10 @@
 export const LOW_RUNWAY_DAYS = 7;
 export const HIGH_RUNWAY_DAYS = 30;
 export const ADAPTIVE_STEP_PCT = 20;
+export const MIN_BASE_PRICE_ATOMIC = 3000n;
+export const NO_DEMAND_REASON = "no outside demand yet, price held";
 export const PRICING_POLICY_DESCRIPTION =
-  "Raise base price 20% when runway drops under 7 days (and pause paid inputs); lower 20% when runway exceeds 30 days. Disputed answers are 50% off.";
+  "Raise base price 20% when runway drops under 7 days (and pause paid inputs); lower 20% when runway exceeds 30 days and the last 6h window had at least one outside sale (floor 0.003 USDC). Disputed answers are 50% off.";
 
 export type AdaptivePriceDecision = {
   action: "raise" | "lower" | "hold";
@@ -26,6 +28,7 @@ function roundedDays(days: number): string {
 export function evaluateAdaptivePrice(input: {
   currentPriceAtomic: string;
   runwayDays: number | null;
+  outsideSalesInWindow: number;
 }): AdaptivePriceDecision {
   const current = BigInt(input.currentPriceAtomic);
   const { runwayDays } = input;
@@ -45,15 +48,30 @@ export function evaluateAdaptivePrice(input: {
   }
 
   if (runwayDays !== null && runwayDays > HIGH_RUNWAY_DAYS) {
+    if (input.outsideSalesInWindow < 1) {
+      return {
+        ...base,
+        action: "hold",
+        changed: false,
+        nextPriceAtomic: input.currentPriceAtomic,
+        pausePaidInputs: false,
+        reason: NO_DEMAND_REASON,
+      };
+    }
     const scaled = (current * LOWER_FACTOR + ROUNDING_HALF) / PERCENT;
-    const next = scaled < 1n ? 1n : scaled;
+    const clamped = scaled < MIN_BASE_PRICE_ATOMIC;
+    const target = clamped ? MIN_BASE_PRICE_ATOMIC : scaled;
+    const next = target < current ? target : current;
+    const how = clamped
+      ? `lowered base price to the ${MIN_BASE_PRICE_ATOMIC} atomic floor`
+      : `lowered base price ${ADAPTIVE_STEP_PCT}% to win volume`;
     return {
       ...base,
       action: "lower",
       changed: next !== current,
       nextPriceAtomic: next.toString(),
       pausePaidInputs: false,
-      reason: `Runway rose above ${HIGH_RUNWAY_DAYS} days (${roundedDays(runwayDays)}): lowered base price ${ADAPTIVE_STEP_PCT}% to win volume`,
+      reason: `Runway rose above ${HIGH_RUNWAY_DAYS} days (${roundedDays(runwayDays)}) with outside demand: ${how}`,
     };
   }
 

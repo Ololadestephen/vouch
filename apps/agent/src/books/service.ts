@@ -5,7 +5,12 @@ import {
   ledgerEventsToCsv,
   tinybarsToUsd,
 } from "../ledger/math.js";
-import { type AdaptivePriceDecision, evaluateAdaptivePrice } from "../pricing/adaptive.js";
+import {
+  type AdaptivePriceDecision,
+  MIN_BASE_PRICE_ATOMIC,
+  NO_DEMAND_REASON,
+  evaluateAdaptivePrice,
+} from "../pricing/adaptive.js";
 import type { LedgerEvent, LedgerStore } from "../storage/ledger-db.js";
 import type { StoredReceipt } from "../storage/receipts-db.js";
 import { buildBooksResponse } from "./response.js";
@@ -13,11 +18,12 @@ import type { BooksService, BooksServiceDeps } from "./types.js";
 
 export const HCS_SUBMIT_FEE_USD = 0.0001;
 export const HEDERA_FEE_ACCOUNT = "0.0.98";
-export const DEFAULT_PRICING_LOOP_MS = 900_000;
+export const DEFAULT_PRICING_LOOP_MS = 6 * 60 * 60 * 1000;
 export const BALANCE_CACHE_MS = 15_000;
 const ALL_RECEIPTS_LIMIT = 10_000;
 const HCS_FEE_ATOMIC = "100";
 const HBAR_ASSET = "0.0.0";
+const RECENT_PRICE_CHANGES = 10;
 
 type Snapshot = { balanceUsdc: number; balanceHbar: number; hbarPriceUsd: number };
 
@@ -25,10 +31,26 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
   const { ledger, batcher, explorer } = deps;
   const builderAccounts = new Set(deps.builderAccounts);
   const now = deps.now ?? Date.now;
-  let currentBasePriceAtomic = ledger.getLatestPriceAtomic() ?? deps.initialBasePriceAtomic;
+  const pricingWindowMs = deps.pricingWindowMs ?? DEFAULT_PRICING_LOOP_MS;
+  let currentBasePriceAtomic = restoreBasePrice();
+  let lastEvaluation: { action: string; reason: string; evaluatedAt: string } | null = null;
   let paidInputsPaused = false;
   let cached: { at: number; snapshot: Snapshot } | undefined;
   let timer: NodeJS.Timeout | undefined;
+
+  function restoreBasePrice(): string {
+    const persisted = ledger.getLatestPriceAtomic();
+    if (persisted === undefined) return deps.initialBasePriceAtomic;
+    if (BigInt(persisted) >= MIN_BASE_PRICE_ATOMIC) return persisted;
+    ledger.recordPriceChange({
+      previousPriceAtomic: persisted,
+      newPriceAtomic: deps.initialBasePriceAtomic,
+      runwayDays: null,
+      reason: "Restored base price to 0.005 USDC after setting 0.003 USDC (3000 atomic) margin floor",
+      createdAt: new Date(now()).toISOString(),
+    });
+    return deps.initialBasePriceAtomic;
+  }
 
   async function readSnapshot(force: boolean): Promise<Snapshot> {
     if (!force && cached && now() - cached.at < BALANCE_CACHE_MS) return cached.snapshot;
@@ -61,8 +83,14 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
   async function evaluatePricing(): Promise<AdaptivePriceDecision> {
     const snapshot = await readSnapshot(true);
     const { runwayDays } = metricsFor(snapshot, deps.receipts.list({ limit: ALL_RECEIPTS_LIMIT }));
-    const decision = evaluateAdaptivePrice({ currentPriceAtomic: currentBasePriceAtomic, runwayDays });
+    const windowStart = now() - pricingWindowMs;
+    const outsideSalesInWindow = ledger
+      .listAllChronological()
+      .filter((event) => event.type === "revenue" && !event.isBuilder && Date.parse(event.timestamp) >= windowStart).length;
+    const decision = evaluateAdaptivePrice({ currentPriceAtomic: currentBasePriceAtomic, runwayDays, outsideSalesInWindow });
     paidInputsPaused = decision.pausePaidInputs;
+    lastEvaluation = { action: decision.action, reason: decision.reason, evaluatedAt: new Date(now()).toISOString() };
+    if (decision.reason === NO_DEMAND_REASON) console.log(`pricing: ${decision.reason}`);
     if (decision.changed) {
       currentBasePriceAtomic = decision.nextPriceAtomic;
       ledger.recordPriceChange({
@@ -177,7 +205,8 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
         metrics: metricsFor(snapshot, receipts),
         events: ledger.listAllChronological(),
         receipts,
-        recentChanges: ledger.listPriceChanges(5),
+        recentChanges: ledger.listPriceChanges(RECENT_PRICE_CHANGES),
+        lastEvaluation,
         currentBasePriceAtomic,
         paidInputsPaused,
       });

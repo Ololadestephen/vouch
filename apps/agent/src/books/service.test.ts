@@ -151,8 +151,9 @@ describe("BooksService", () => {
     expect((await ctx.books.getBooks()).pricingPolicy.recentChanges).toHaveLength(1);
   });
 
-  it("lowers the price when runway exceeds 30 days and holds in between", async () => {
+  it("lowers the price when runway exceeds 30 days with outside demand, and holds in between", async () => {
     ctx.books.recordOracle7Cost(cost, 0.048);
+    sale(ctx.books, "r1", "0.0.500");
     ctx.setBalance({ balanceUsdc: 1, balanceHbar: 0 });
     expect(await ctx.books.evaluatePricing()).toMatchObject({ action: "lower", nextPriceAtomic: "4000", pausePaidInputs: false });
 
@@ -160,6 +161,81 @@ describe("BooksService", () => {
     expect(await ctx.books.evaluatePricing()).toMatchObject({ action: "hold", changed: false });
     expect(ctx.books.getCurrentBasePriceAtomic()).toBe("4000");
     expect(ctx.ledger.listPriceChanges()).toHaveLength(1);
+  });
+
+  it("holds with a transparent reason when only builder sales exist in the window", async () => {
+    ctx.books.recordOracle7Cost(cost, 0.048);
+    sale(ctx.books, "r1", "0.0.9009");
+    ctx.setBalance({ balanceUsdc: 1, balanceHbar: 0 });
+    expect(await ctx.books.evaluatePricing()).toMatchObject({
+      action: "hold",
+      changed: false,
+      reason: "no outside demand yet, price held",
+    });
+    expect(ctx.books.getCurrentBasePriceAtomic()).toBe("5000");
+    expect(ctx.ledger.listPriceChanges()).toHaveLength(0);
+    const { pricingPolicy } = await ctx.books.getBooks();
+    expect(pricingPolicy.lastEvaluation).toMatchObject({ action: "hold", reason: "no outside demand yet, price held" });
+    expect(pricingPolicy.rule).toMatch(/floor 0\.003 USDC/);
+  });
+
+  it("ignores outside sales older than the pricing window", async () => {
+    ctx.books.recordOracle7Cost(cost, 0.048);
+    ctx.books.recordSaleRevenue({
+      receiptId: "old",
+      label: "HBAR-USDC",
+      buyerAccountId: "0.0.500",
+      priceAtomic: "5000",
+      asset: "0.0.429274",
+      paymentTxId: "0.0.1@1.1",
+      timestamp: "2026-12-04T06:59:00.000Z",
+    });
+    ctx.setBalance({ balanceUsdc: 1, balanceHbar: 0 });
+    expect(await ctx.books.evaluatePricing()).toMatchObject({ action: "hold", reason: "no outside demand yet, price held" });
+  });
+
+  it("restores 0.005 USDC at startup when the persisted price is below the floor, once", () => {
+    const record = (previous: string, next: string) =>
+      ctx.ledger.recordPriceChange({
+        previousPriceAtomic: previous,
+        newPriceAtomic: next,
+        runwayDays: 782.9,
+        reason: "autonomous drop",
+        createdAt: "2026-12-04T11:00:00.000Z",
+      });
+    record("5000", "4000");
+    record("4000", "3200");
+    record("3200", "2560");
+    record("2560", "2048");
+    const restart = () =>
+      createBooksService({
+        ledger: ctx.ledger,
+        receipts: ctx.receipts,
+        batcher: new LedgerBatcher({ store: ctx.ledger, publisher: { publishBatch: async () => ({ topicId: "t", sequenceNumber: 1, transactionId: "x" }) } }),
+        balances: { readBalances: async () => ({ balanceUsdc: 0, balanceHbar: 0 }), getHbarPriceUsd: async () => 0.05 },
+        explorer: { txUrl: String, topicUrl: String, mirrorMessageUrl: () => "" },
+        builderAccounts: [],
+        initialBasePriceAtomic: "5000",
+        network: "hedera:testnet",
+        agentAccountId: "0.0.1",
+        hcsLedgerTopicId: "0.0.2",
+        now: () => Date.parse("2026-12-04T13:00:00.000Z"),
+      });
+
+    expect(restart().getCurrentBasePriceAtomic()).toBe("5000");
+    const history = ctx.ledger.listPriceChanges(10);
+    expect(history).toHaveLength(5);
+    expect(history[0]).toMatchObject({
+      previousPriceAtomic: "2048",
+      newPriceAtomic: "5000",
+      runwayDays: null,
+      reason: "Restored base price to 0.005 USDC after setting 0.003 USDC (3000 atomic) margin floor",
+      createdAt: "2026-12-04T13:00:00.000Z",
+    });
+    expect(history.map((h) => h.newPriceAtomic)).toEqual(["5000", "2048", "2560", "3200", "4000"]);
+
+    expect(restart().getCurrentBasePriceAtomic()).toBe("5000");
+    expect(ctx.ledger.listPriceChanges(10)).toHaveLength(5);
   });
 
   it("restores the latest persisted price on restart", () => {
