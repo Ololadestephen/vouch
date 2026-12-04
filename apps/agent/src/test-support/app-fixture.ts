@@ -1,12 +1,11 @@
 import type { MiddlewareHandler } from "hono";
 import { createAgentApp } from "../app.js";
 import { parseConfig } from "../config.js";
-import { evaluatePriceQuorum } from "../quorum/engine.js";
-import type { QuorumService } from "../quorum/service.js";
 import type { ClassifierVote, FailedSignalSource } from "../signal/types.js";
+import type { EnsResolver } from "../identity/service.js";
 import { createFixtureBooks } from "./books-fixture.js";
+import { ORACLE_GROUP, createFixtureQuorums } from "./quorum-fixture.js";
 import { createFixtureSignalService } from "./signal-fixture.js";
-import type { RawPriceSample, SupportedPair } from "../quorum/types.js";
 import { type AnswerHcsEnvelope, createReceiptService } from "../receipts/service.js";
 import { createEcdsaSigner } from "../signing/signer.js";
 import { LedgerStore } from "../storage/ledger-db.js";
@@ -22,14 +21,7 @@ export const config = parseConfig({
 });
 
 export const PRIVATE_KEY = "11".repeat(32);
-export const ORACLE_GROUP = "oracle7:0.0.1@5.5";
-
-const sample = (source: string, value: number): RawPriceSample => ({
-  source,
-  value,
-  fetchedAt: "2026-12-04T00:00:00.000Z",
-  sourceHash: `0x${source}`,
-});
+export { ORACLE_GROUP };
 
 export function build(
   options: {
@@ -38,32 +30,16 @@ export function build(
     middleware?: MiddlewareHandler;
     balanceUsdc?: number;
     signalResults?: (ClassifierVote | FailedSignalSource)[];
+    resolveEns?: EnsResolver;
   } = {},
 ) {
   const values = options.values ?? [0.1, 0.1001, 0.0999];
   const quoteValues = options.quoteValues ?? values;
   const published = new Map<number, AnswerHcsEnvelope>();
-  const quorum: QuorumService = {
-    async getEvaluation(pair: SupportedPair, toleranceBps: number) {
-      return evaluatePriceQuorum({
-        pair,
-        samples: values.map((value, i) => ({ ...sample(`s${i}`, value), ...(i === 0 ? { costGroupId: ORACLE_GROUP } : {}) })),
-        tolerancePct: toleranceBps / 10_000,
-      });
-    },
-  };
+  const { quorum, quoteQuorum } = createFixtureQuorums(values, quoteValues);
   const db = openSqlite(":memory:");
   const ledger = new LedgerStore(db);
   const receiptStore = new ReceiptsStore(db);
-  const quoteQuorum: QuorumService = {
-    async getEvaluation(pair: SupportedPair, toleranceBps: number) {
-      return evaluatePriceQuorum({
-        pair,
-        samples: quoteValues.map((value, i) => sample(`q${i}`, value)),
-        tolerancePct: toleranceBps / 10_000,
-      });
-    },
-  };
   const signal = createFixtureSignalService(options.signalResults);
   const receipts = createReceiptService({
     store: receiptStore,
@@ -86,6 +62,7 @@ export function build(
     signal,
     receipts,
     books,
+    resolveEns: options.resolveEns,
     x402Middleware: options.middleware ?? (async (_c, next) => next()),
     fetchHcsMessage: async (_topic, sequence) => {
       const envelope = published.get(sequence);

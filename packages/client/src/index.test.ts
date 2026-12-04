@@ -59,7 +59,8 @@ describe("VouchClient calls", () => {
     await c.health();
     await c.agentCard();
     await c.ucp();
-    expect(calls).toEqual(["http://x/v1/books", "http://x/health", "http://x/.well-known/agent.json", "http://x/.well-known/ucp"]);
+    await c.identity();
+    expect(calls).toEqual(["http://x/v1/books", "http://x/health", "http://x/.well-known/agent.json", "http://x/.well-known/ucp", "http://x/v1/identity"]);
   });
 
   it("keeps the get* aliases", async () => {

@@ -233,3 +233,48 @@ describe("ERC-8004 registration file", () => {
     expect(health).toMatchObject({ erc8004AgentId: null, ensName: null });
   });
 });
+
+describe("GET /v1/identity", () => {
+  const ens = {
+    ensName: "vouch.eth",
+    resolved: true,
+    resolverAddress: "0x1111111111111111111111111111111111111111" as const,
+    ethAddress: "0x17a3bed8ba42065714abd54634c8682b59e35a45" as const,
+    ensip25Key: "agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][248]",
+    ensip25Verified: true,
+    textRecords: { "agent-endpoint[a2a]": "https://v.test/.well-known/agent.json" },
+    ensip31Raw: "0x0001000002012800" as const,
+    ensip31Decoded: [{ version: 1, chainType: 0, chainId: 296n, address: null }],
+    eacDelegatedToAgent: true,
+    explorerUrl: "https://sepolia.explorer.ens.domains/name/vouch.eth",
+    appUrl: "https://sepolia.app.ens.domains/vouch.eth",
+  };
+
+  it("returns the Hedera account, ERC-8004 id, HCS-14 and directories with ens null when unset", async () => {
+    const { status, body } = await get(build().app, "/v1/identity");
+    expect(status).toBe(200);
+    expect(body.hedera).toMatchObject({ accountId: "0.0.1001", hcsAnswersTopicId: "0.0.2001" });
+    expect(body.erc8004).toMatchObject({
+      agentRegistry: "eip155:296:0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      contractId: "0.0.7919997",
+      registrationUrl: "http://localhost:4021/.well-known/erc8004.json",
+    });
+    expect(body.hcs14).toEqual({ uaid: null, registryUrl: null });
+    expect(body.ens).toBeNull();
+    expect(body.directories[0].name).toBe("Blocky402 Bazaar");
+  });
+
+  it("includes the resolved ENS identity and caches the lookup", async () => {
+    let lookups = 0;
+    const { app } = build({
+      resolveEns: async () => {
+        lookups += 1;
+        return { ...ens, ensip31Decoded: [], ensip31Raw: null };
+      },
+    });
+    const first = (await get(app, "/v1/identity")).body;
+    await get(app, "/v1/identity");
+    expect(first.ens).toMatchObject({ ensName: "vouch.eth", resolved: true, ensip25Verified: true, eacDelegatedToAgent: true });
+    expect(lookups).toBe(1);
+  });
+});

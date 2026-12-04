@@ -5,6 +5,7 @@ import type { BooksService } from "./books/types.js";
 import type { AgentConfig } from "./config.js";
 import { buildAgentCard, buildDirectories, buildErc8004Registration, buildUcpManifest } from "./discovery.js";
 import type { QuorumService } from "./quorum/service.js";
+import { type EnsResolver, createIdentityService } from "./identity/service.js";
 import { type QuorumStatus, SUPPORTED_PAIRS } from "./quorum/types.js";
 import { createReceiptView } from "./receipt-view.js";
 import type { HcsMessageFetcher, ReceiptService } from "./receipts/service.js";
@@ -25,6 +26,7 @@ export type AgentAppOptions = {
   receipts: ReceiptService;
   books: BooksService;
   fetchHcsMessage?: HcsMessageFetcher;
+  resolveEns?: EnsResolver;
 };
 
 function parseLimit(raw: string | null): number {
@@ -37,6 +39,7 @@ export function createAgentApp(options: AgentAppOptions): Hono {
   const fetchHcsMessage: HcsMessageFetcher =
     options.fetchHcsMessage ?? ((topicId, sequence) => fetchTopicMessage(config.mirrorUrl, topicId, sequence));
   const view = createReceiptView(config);
+  const identity = createIdentityService(config, options.resolveEns);
   const app = new Hono();
   app.use(
     "*",
@@ -70,6 +73,7 @@ export function createAgentApp(options: AgentAppOptions): Hono {
 
   app.get("/.well-known/agent.json", (c) => c.json(buildAgentCard(config, books.getCurrentBasePriceAtomic())));
   app.get("/.well-known/ucp", (c) => c.json(buildUcpManifest(config)));
+  app.get("/v1/identity", async (c) => c.json(await identity.get()));
   app.get("/.well-known/erc8004.json", (c) => c.json(buildErc8004Registration(config)));
 
   registerAnswerRoutes(app, { config, x402Middleware, quorum, quoteQuorum, signal, receipts, books, view });

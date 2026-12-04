@@ -89,6 +89,10 @@ export class VouchClient {
     return this.getJson<HealthResponse>(`${this.baseUrl}/health`);
   }
 
+  identity(): Promise<Record<string, unknown>> {
+    return this.getJson(`${this.baseUrl}/v1/identity`);
+  }
+
   agentCard(): Promise<Record<string, unknown>> {
     return this.getJson(`${this.baseUrl}/.well-known/agent.json`);
   }
@@ -103,6 +107,7 @@ export class VouchClient {
   verifyReceipt = this.verify.bind(this);
   getBooks = this.books.bind(this);
   getHealth = this.health.bind(this);
+  getIdentity = this.identity.bind(this);
 
   private async getJson<T>(url: string): Promise<T> {
     const response = await this.fetchImpl(url);
