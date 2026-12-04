@@ -1,10 +1,10 @@
 import type { FlushResult, LedgerBatcher } from "../ledger/batcher.js";
 import type { BooksMetrics, MarginRow } from "../ledger/math.js";
 import type { AdaptivePriceDecision } from "../pricing/adaptive.js";
-import type { EvaluatedSource } from "../quorum/types.js";
 import type { LedgerEvent, LedgerStore, PriceChangeRecord } from "../storage/ledger-db.js";
 import type { ReceiptsStore } from "../storage/receipts-db.js";
 import type { Oracle7CostEvent } from "../chains/hedera/oracle7.js";
+import type { ClassifierCostEvent } from "../signal/classifiers/types.js";
 
 export type BalanceReader = {
   readBalances(): Promise<{ balanceUsdc: number; balanceHbar: number }>;
@@ -36,7 +36,7 @@ export type BooksServiceDeps = {
 
 export type SaleInput = {
   receiptId: string;
-  pair: string;
+  label: string;
   buyerAccountId: string | null;
   priceAtomic: string;
   asset: string;
@@ -98,7 +98,8 @@ export type BooksService = {
   recordSaleRevenue(input: SaleInput): LedgerEvent;
   recordHcsAnswerFee(input: { receiptId: string; txId: string; timestamp?: string }): LedgerEvent;
   recordOracle7Cost(cost: Oracle7CostEvent, hbarPriceUsd: number): LedgerEvent;
-  linkReceiptCostGroups(receiptId: string, sources: EvaluatedSource[]): void;
+  recordClassifierCost(cost: ClassifierCostEvent): LedgerEvent;
+  linkReceiptCostGroups(receiptId: string, sources: { costGroupId?: string }[]): void;
   evaluatePricing(): Promise<AdaptivePriceDecision>;
   startPricingLoop(intervalMs?: number): void;
   stopPricingLoop(): void;

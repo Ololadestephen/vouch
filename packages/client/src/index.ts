@@ -50,6 +50,58 @@ export type ReceiptResponse = {
   } | null;
 };
 
+export type SignalStance = "bullish" | "bearish" | "neutral";
+
+export type SignalAsset = "HBAR" | "BTC";
+
+export type SignalVote = {
+  classifier: string;
+  provider: "typesafe" | "nearai";
+  model: string;
+  stance: SignalStance;
+  reason: string;
+  probability: number | null;
+  probabilities?: Partial<Record<SignalStance, number>>;
+  usage: { inputTokens: number; outputTokens: number };
+  costUsd: number;
+  costGroupId?: string;
+  evaluatedAt: string;
+};
+
+export type SignalHeadline = {
+  feed: string;
+  title: string;
+  link: string;
+  publishedAt: string | null;
+  headlineHash: string;
+};
+
+export type SignalResponse = {
+  receiptId: string;
+  endpoint: "/v1/signal";
+  asset: SignalAsset;
+  stance: SignalStance;
+  status: PriceStatus;
+  confidence: number;
+  confidenceSource: "jev" | "vote_ratio";
+  agreementCount: number;
+  totalVotes: number;
+  headlines: SignalHeadline[];
+  feeds: { feed: string; url: string; fetchedAt: string; sourceHash: string; itemCount: number }[];
+  failedFeeds: FailedPriceSource[];
+  votes: SignalVote[];
+  failedClassifiers: FailedPriceSource[];
+  timestamp: string;
+  payloadHash: string;
+  signature: string;
+  signerAddress: string;
+  chain: string;
+  hcs: HcsProof | null;
+  receiptUrl: string;
+  priceAtomic: string;
+  assetToken: string;
+};
+
 export type PriceResponse = ReceiptResponse & { priceAtomic: string; asset: string };
 
 export type ReceiptVerifyResponse = {
@@ -184,6 +236,10 @@ export class VouchClient {
     return `${this.baseUrl}/v1/price?pair=${encodeURIComponent(pair)}`;
   }
 
+  signalUrl(asset: string): string {
+    return `${this.baseUrl}/v1/signal?asset=${encodeURIComponent(asset)}`;
+  }
+
   receiptUrl(id: string): string {
     return `${this.baseUrl}/v1/receipt/${encodeURIComponent(id)}`;
   }
@@ -198,6 +254,10 @@ export class VouchClient {
 
   getPrice(pair: string): Promise<PriceResponse> {
     return this.getJson<PriceResponse>(this.priceUrl(pair));
+  }
+
+  getSignal(asset: string): Promise<SignalResponse> {
+    return this.getJson<SignalResponse>(this.signalUrl(asset));
   }
 
   getReceipt(id: string): Promise<ReceiptResponse> {

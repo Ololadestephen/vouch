@@ -2,9 +2,11 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { type AnswerSigner, type Hex, canonicalJson, hashPayload, verifyAnswerSignature } from "../signing/signer.js";
 import type { QuorumEvaluation } from "../quorum/types.js";
+import type { SignalEvaluation } from "../signal/types.js";
 import type { ReceiptFilter, ReceiptHcs, ReceiptPayment, ReceiptsStore, StoredReceipt } from "../storage/receipts-db.js";
 
 export const PRICE_ENDPOINT = "/v1/price";
+export const SIGNAL_ENDPOINT = "/v1/signal";
 
 export type SignedPricePayload = {
   receiptId: string;
@@ -21,19 +23,37 @@ export type SignedPricePayload = {
   agentAccountId: string;
 };
 
+export type SignedSignalPayload = {
+  receiptId: string;
+  endpoint: typeof SIGNAL_ENDPOINT;
+  asset: string;
+  stance: string;
+  status: string;
+  confidence: number;
+  confidenceSource: string;
+  agreementCount: number;
+  totalVotes: number;
+  headlines: SignalEvaluation["headlines"];
+  feeds: SignalEvaluation["feeds"];
+  failedFeeds: SignalEvaluation["failedFeeds"];
+  votes: SignalEvaluation["votes"];
+  failedClassifiers: SignalEvaluation["failedClassifiers"];
+  timestamp: string;
+  chain: string;
+  agentAccountId: string;
+};
+
 export type AnswerHcsEnvelope = {
   v: 1;
   type: "answer";
   receiptId: string;
   endpoint: string;
-  pair: string;
-  price: number;
   status: string;
   payloadHash: Hex;
   signer: Hex;
   signature: Hex;
   timestamp: string;
-};
+} & ({ pair: string; price: number } | { asset: string; stance: string; confidence: number });
 
 export type AnswersPublisher = { publishAnswer(envelope: AnswerHcsEnvelope): Promise<ReceiptHcs> };
 
@@ -52,6 +72,7 @@ export type ReceiptVerification = {
 export type ReceiptService = {
   readonly store: ReceiptsStore;
   issuePriceReceipt(evaluation: QuorumEvaluation): Promise<StoredReceipt>;
+  issueSignalReceipt(evaluation: SignalEvaluation): Promise<StoredReceipt>;
   attachPayment(receiptId: string, payment: ReceiptPayment): void;
   get(id: string): StoredReceipt | undefined;
   list(filter?: ReceiptFilter): StoredReceipt[];
@@ -86,6 +107,25 @@ export function parsePricePayload(payloadJson: string) {
   return payloadSchema.parse(JSON.parse(payloadJson));
 }
 
+const signalPayloadSchema = z.object({
+  asset: z.string(),
+  stance: z.string(),
+  confidence: z.number(),
+  confidenceSource: z.string(),
+  agreementCount: z.number(),
+  totalVotes: z.number(),
+  headlines: z.array(z.unknown()),
+  feeds: z.array(z.unknown()),
+  failedFeeds: z.array(z.unknown()),
+  votes: z.array(z.unknown()),
+  failedClassifiers: z.array(z.unknown()),
+  timestamp: z.string(),
+});
+
+export function parseSignalPayload(payloadJson: string) {
+  return signalPayloadSchema.parse(JSON.parse(payloadJson));
+}
+
 function parseEnvelope(message: string) {
   let json: unknown = null;
   try {
@@ -99,10 +139,47 @@ function parseEnvelope(message: string) {
 export function createReceiptService(deps: ReceiptServiceDeps): ReceiptService {
   const { store, signer, publisher } = deps;
 
+  async function issue(
+    payload: SignedPricePayload | SignedSignalPayload,
+    summary: { query: string; numeric: number; envelope: Record<string, string | number> },
+  ): Promise<StoredReceipt> {
+    const payloadHash = hashPayload(payload);
+    const signature = await signer.signHash(payloadHash);
+    const hcs = await publisher.publishAnswer({
+      v: 1,
+      type: "answer",
+      receiptId: payload.receiptId,
+      endpoint: payload.endpoint,
+      ...summary.envelope,
+      status: payload.status,
+      payloadHash,
+      signer: signer.address,
+      signature,
+      timestamp: payload.timestamp,
+    } as AnswerHcsEnvelope);
+    const receipt: StoredReceipt = {
+      id: payload.receiptId,
+      endpoint: payload.endpoint,
+      query: summary.query,
+      status: payload.status as StoredReceipt["status"],
+      price: summary.numeric,
+      payloadJson: canonicalJson(payload),
+      payloadHash,
+      signature,
+      signerAddress: signer.address,
+      chain: deps.chain,
+      hcs,
+      payment: null,
+      createdAt: new Date().toISOString(),
+    };
+    store.insert(receipt);
+    return receipt;
+  }
+
   return {
     store,
 
-    async issuePriceReceipt(evaluation) {
+    issuePriceReceipt(evaluation) {
       const payload: SignedPricePayload = {
         receiptId: randomUUID(),
         endpoint: PRICE_ENDPOINT,
@@ -117,38 +194,34 @@ export function createReceiptService(deps: ReceiptServiceDeps): ReceiptService {
         chain: deps.chain,
         agentAccountId: deps.agentAccountId,
       };
-      const payloadHash = hashPayload(payload);
-      const signature = await signer.signHash(payloadHash);
-      const hcs = await publisher.publishAnswer({
-        v: 1,
-        type: "answer",
-        receiptId: payload.receiptId,
-        endpoint: payload.endpoint,
-        pair: payload.pair,
-        price: payload.price,
-        status: payload.status,
-        payloadHash,
-        signer: signer.address,
-        signature,
-        timestamp: payload.timestamp,
-      });
-      const receipt: StoredReceipt = {
-        id: payload.receiptId,
-        endpoint: payload.endpoint,
-        query: payload.pair,
+      return issue(payload, { query: payload.pair, numeric: payload.price, envelope: { pair: payload.pair, price: payload.price } });
+    },
+
+    issueSignalReceipt(evaluation) {
+      const payload: SignedSignalPayload = {
+        receiptId: randomUUID(),
+        endpoint: SIGNAL_ENDPOINT,
+        asset: evaluation.asset,
+        stance: evaluation.stance,
         status: evaluation.status,
-        price: evaluation.price,
-        payloadJson: canonicalJson(payload),
-        payloadHash,
-        signature,
-        signerAddress: signer.address,
+        confidence: evaluation.confidence,
+        confidenceSource: evaluation.confidenceSource,
+        agreementCount: evaluation.agreementCount,
+        totalVotes: evaluation.totalVotes,
+        headlines: evaluation.headlines,
+        feeds: evaluation.feeds,
+        failedFeeds: evaluation.failedFeeds,
+        votes: evaluation.votes,
+        failedClassifiers: evaluation.failedClassifiers,
+        timestamp: evaluation.evaluatedAt,
         chain: deps.chain,
-        hcs,
-        payment: null,
-        createdAt: new Date().toISOString(),
+        agentAccountId: deps.agentAccountId,
       };
-      store.insert(receipt);
-      return receipt;
+      return issue(payload, {
+        query: payload.asset,
+        numeric: payload.confidence,
+        envelope: { asset: payload.asset, stance: payload.stance, confidence: payload.confidence },
+      });
     },
 
     attachPayment: (receiptId, payment) => store.attachPayment(receiptId, payment),

@@ -1,0 +1,74 @@
+import { x402Client, x402HTTPClient } from "@x402/core/client";
+import type { Hono, MiddlewareHandler } from "hono";
+import { readSettlement } from "../chains/hedera/x402.js";
+import type { BooksService } from "../books/types.js";
+import type { AgentConfig } from "../config.js";
+import type { QuorumService } from "../quorum/service.js";
+import type { createReceiptView } from "../receipt-view.js";
+import { type ReceiptService, SIGNAL_ENDPOINT } from "../receipts/service.js";
+import type { SignalService } from "../signal/service.js";
+import type { StoredReceipt } from "../storage/receipts-db.js";
+
+export const RECEIPT_ID_HEADER = "X-Vouch-Receipt-Id";
+export const PRICE_ATOMIC_HEADER = "X-Vouch-Price-Atomic";
+
+export type AnswerRouteDeps = {
+  config: AgentConfig;
+  x402Middleware: MiddlewareHandler;
+  quorum: QuorumService;
+  quoteQuorum: QuorumService;
+  signal: SignalService;
+  receipts: ReceiptService;
+  books: BooksService;
+  view: ReturnType<typeof createReceiptView>;
+};
+
+export function registerPaidEndpoint(app: Hono, path: string, deps: AnswerRouteDeps, validate: MiddlewareHandler): void {
+  const { config, x402Middleware, receipts, books } = deps;
+  const settlementReader = new x402HTTPClient(new x402Client());
+
+  const capturePayment: MiddlewareHandler = async (c, next) => {
+    await next();
+    const receiptId = c.res.headers.get(RECEIPT_ID_HEADER);
+    if (c.res.status !== 200 || !receiptId) return;
+    try {
+      const settlement = readSettlement(c.res, settlementReader);
+      const priceAtomic = c.res.headers.get(PRICE_ATOMIC_HEADER);
+      const buyerAccountId = settlement.payer ?? null;
+      receipts.attachPayment(receiptId, {
+        paymentTxId: settlement.transaction,
+        buyerAccountId,
+        priceAtomic,
+        asset: config.usdcTokenId,
+      });
+      const receipt = receipts.get(receiptId);
+      if (priceAtomic && receipt) {
+        books.recordSaleRevenue({
+          receiptId,
+          label: receipt.endpoint === SIGNAL_ENDPOINT ? `signal ${receipt.query}` : receipt.query,
+          buyerAccountId,
+          priceAtomic,
+          asset: config.usdcTokenId,
+          paymentTxId: settlement.transaction,
+        });
+      }
+    } catch {
+      return;
+    }
+  };
+
+  app.use(path, validate);
+  app.use(path, capturePayment);
+  app.use(path, x402Middleware);
+}
+
+export function anchorAnswer(
+  books: BooksService,
+  receipt: StoredReceipt,
+  costSources: { costGroupId?: string }[],
+): void {
+  books.linkReceiptCostGroups(receipt.id, costSources);
+  if (receipt.hcs) {
+    books.recordHcsAnswerFee({ receiptId: receipt.id, txId: receipt.hcs.transactionId, timestamp: receipt.createdAt });
+  }
+}

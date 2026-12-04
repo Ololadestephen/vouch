@@ -40,6 +40,14 @@ describe("VouchClient", () => {
     expect(calls).toEqual(["http://x/v1/books"]);
   });
 
+  it("builds the signal URL and fetches signals", async () => {
+    const { calls, impl } = fakeFetch({ asset: "BTC", stance: "bullish", status: "AGREED", votes: [] });
+    const client = new VouchClient({ baseUrl: "http://x", fetch: impl });
+    expect(client.signalUrl("BTC")).toBe("http://x/v1/signal?asset=BTC");
+    expect((await client.getSignal("BTC")).stance).toBe("bullish");
+    expect(calls).toEqual(["http://x/v1/signal?asset=BTC"]);
+  });
+
   it("reads health", async () => {
     const { calls, impl } = fakeFetch({ status: "ok", milestone: "M1" });
     const health = await new VouchClient({ baseUrl: "http://x", fetch: impl }).getHealth();

@@ -1,4 +1,3 @@
-import type { Hono } from "hono";
 import { createAgentApp } from "./app.js";
 import { createHederaClient } from "./chains/hedera/client.js";
 import { createHederaAnswersPublisher } from "./chains/hedera/hcs.js";
@@ -12,8 +11,9 @@ import { createEcdsaSigner } from "./signing/signer.js";
 import { ReceiptsStore } from "./storage/receipts-db.js";
 import { openSqlite } from "./storage/sqlite.js";
 import { type HederaBooks, createHederaBooks } from "./wiring/hedera-books.js";
+import { createSignalWiring } from "./wiring/signal.js";
 
-export type AgentRuntime = { app: Hono; books: HederaBooks["books"]; close(): void };
+export type AgentRuntime = { app: ReturnType<typeof createAgentApp>; books: HederaBooks["books"]; close(): void };
 
 export function createAgentRuntime(config: AgentConfig, fetchSources?: SourceFetcher): AgentRuntime {
   const { agentAccountId, agentPrivateKey, hcsAnswersTopicId, hcsLedgerTopicId } = config;
@@ -52,6 +52,7 @@ export function createAgentRuntime(config: AgentConfig, fetchSources?: SourceFet
     priceUsdcAtomic: config.priceUsdcAtomic,
     network: config.network,
     publicBaseUrl: config.publicBaseUrl,
+    resolveSignalPrice: async () => ({ amount: books.getCurrentBasePriceAtomic(), asset: config.usdcTokenId }),
     resolvePrice: createPriceResolver({
       getBasePriceAtomic: () => books.getCurrentBasePriceAtomic(),
       asset: config.usdcTokenId,
@@ -63,7 +64,7 @@ export function createAgentRuntime(config: AgentConfig, fetchSources?: SourceFet
   batcher.start();
 
   return {
-    app: createAgentApp({ config, x402Middleware, quorum, quoteQuorum, receipts, books }),
+    app: createAgentApp({ config, x402Middleware, quorum, quoteQuorum, signal: createSignalWiring(config, books), receipts, books }),
     books,
     close: () => {
       books.stopPricingLoop();

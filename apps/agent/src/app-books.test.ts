@@ -120,7 +120,7 @@ describe("books and adaptive pricing", () => {
     await books.evaluatePricing();
     expect((await get(app, "/v1/price")).body.priceAtomic).toBe("6000");
     expect((await get(app, "/health")).body).toMatchObject({
-      milestone: "M3",
+      milestone: "M4",
       currentBasePriceAtomic: "6000",
       paidInputsPaused: true,
     });

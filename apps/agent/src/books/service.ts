@@ -90,7 +90,7 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
         amountUsd: atomicUsdcToUsd(input.priceAtomic),
         amountAtomic: input.priceAtomic,
         asset: input.asset,
-        memo: `x402 sale ${input.pair}`,
+        memo: `x402 sale ${input.label}`,
         receiptId: input.receiptId,
         txId: input.paymentTxId,
       });
@@ -125,6 +125,21 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
         memo: `oracle7.lien.eth quote ${cost.oraclePair}`,
         costGroupId: cost.costGroupId,
         txId: cost.txId,
+      });
+    },
+
+    recordClassifierCost(cost) {
+      return record({
+        timestamp: cost.timestamp,
+        type: "cost",
+        category: cost.category,
+        counterparty: cost.counterparty,
+        isBuilder: false,
+        amountUsd: cost.costUsd,
+        amountAtomic: String(cost.usage.inputTokens + cost.usage.outputTokens),
+        asset: "USD",
+        memo: `${cost.model} (${cost.asset}, ${cost.usage.inputTokens}in/${cost.usage.outputTokens}out)`,
+        costGroupId: cost.costGroupId,
       });
     },
 

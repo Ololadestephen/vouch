@@ -11,8 +11,10 @@ describe("free endpoints", () => {
     const { body } = await get(app, "/health");
     expect(body).toMatchObject({
       status: "ok",
-      milestone: "M3",
+      milestone: "M4",
       supportedPairs: ["HBAR-USDC", "BTC-USD"],
+      supportedSignalAssets: ["HBAR", "BTC"],
+      signalConfigured: { jev: false, nearai: false },
       agentAccountId: "0.0.1001",
       hcsAnswersTopicId: "0.0.2001",
     });
@@ -22,7 +24,7 @@ describe("free endpoints", () => {
     const { body } = await get(app, "/.well-known/agent.json");
     expect(body.name).toBe("Vouch");
     expect(body.x402.payTo).toBe("0.0.1001");
-    expect(body.skills.map((s: { id: string }) => s.id)).toEqual(["price", "receipt", "books"]);
+    expect(body.skills.map((s: { id: string }) => s.id)).toEqual(["price", "signal", "receipt", "books"]);
   });
 
   it("serves a UCP manifest declaring the Hedera x402 payment handler", async () => {

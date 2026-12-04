@@ -3,7 +3,7 @@ const agentUrl = process.env.NEXT_PUBLIC_AGENT_URL;
 export default function Home() {
   return (
     <main>
-      <span className="pill mono">M3 · books + paid inputs · Hedera testnet</span>
+      <span className="pill mono">M4 · signals + books · Hedera testnet</span>
       <h1>Market data an agent can check, from an agent that pays its own way.</h1>
       <p className="muted">
         Vouch asks independent sources, answers only when they agree, signs the answer and writes its fingerprint to
@@ -12,9 +12,10 @@ export default function Home() {
       <section className="card">
         <h2>Status</h2>
         <p className="muted">
-          Milestone 3 is live in code: <code>/v1/price</code> quorum answers include a paid oracle7 input bought over
-          x402, every sale and cost goes into public books at <code>/v1/books</code>, and the base price adapts to
-          runway. The dashboard pages arrive in later milestones. No numbers are shown here until they are real.
+          Milestone 4 is live in code: <code>/v1/price</code> and <code>/v1/signal</code> answers are quorum-checked,
+          signed and anchored on Hedera, and every sale and cost goes into public books at <code>/v1/books</code>. The
+          signal endpoint needs its classifier API keys on the server, so check <code>/health</code> for what is
+          configured. The dashboard pages arrive in later milestones. No numbers are shown here until they are real.
         </p>
       </section>
       <section className="card">
@@ -34,6 +35,7 @@ export default function Home() {
             <li>
               <a href={`${agentUrl}/v1/books`}>{agentUrl}/v1/books</a> (free)
             </li>
+            <li>{agentUrl}/v1/signal?asset=HBAR (paid, x402)</li>
             <li>{agentUrl}/v1/receipt/:id (free)</li>
           </ul>
         ) : (

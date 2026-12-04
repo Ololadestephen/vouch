@@ -1,5 +1,5 @@
 import type { HeadlineClassifier } from "./classifiers/types.js";
-import { evaluateSignalQuorum } from "./engine.js";
+import { InsufficientHeadlinesError, evaluateSignalQuorum } from "./engine.js";
 import { fetchHeadlineFeeds } from "./feeds.js";
 import type {
   ClassifierVote,
@@ -27,6 +27,7 @@ export function createSignalService(deps: SignalServiceDeps): SignalService {
 
   async function evaluate(asset: SupportedSignalAsset): Promise<SignalEvaluation> {
     const { headlines, feeds, failedFeeds } = await fetchFeeds(asset);
+    if (headlines.length === 0) throw new InsufficientHeadlinesError("No headlines available");
     const results = await Promise.all(deps.classifiers.map((classifier) => classifier.classify({ asset, headlines })));
     const votes: ClassifierVote[] = [];
     const failedClassifiers: FailedSignalSource[] = [];

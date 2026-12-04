@@ -11,7 +11,8 @@
     "keygen": "tsx src/scripts/keygen.ts",
     "bootstrap:hedera": "tsx src/scripts/bootstrap-hedera.ts",
     "test:x402": "tsx src/scripts/test-x402.ts",
-    "smoke:remote": "tsx src/scripts/smoke-remote.ts"
+    "smoke:remote": "tsx src/scripts/smoke-remote.ts",
+    "test:signal": "tsx src/scripts/test-signal.ts"
   },
   "dependencies": {
     "@hashgraph/hedera-agent-kit": "4.2.0",

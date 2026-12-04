@@ -1,11 +1,11 @@
 import type { MiddlewareHandler } from "hono";
 import { createAgentApp } from "../app.js";
-import { hashScanTxUrl } from "../chains/hedera/client.js";
-import { createBooksService } from "../books/service.js";
 import { parseConfig } from "../config.js";
-import { LedgerBatcher } from "../ledger/batcher.js";
 import { evaluatePriceQuorum } from "../quorum/engine.js";
 import type { QuorumService } from "../quorum/service.js";
+import type { ClassifierVote, FailedSignalSource } from "../signal/types.js";
+import { createFixtureBooks } from "./books-fixture.js";
+import { createFixtureSignalService } from "./signal-fixture.js";
 import type { RawPriceSample, SupportedPair } from "../quorum/types.js";
 import { type AnswerHcsEnvelope, createReceiptService } from "../receipts/service.js";
 import { createEcdsaSigner } from "../signing/signer.js";
@@ -32,7 +32,13 @@ const sample = (source: string, value: number): RawPriceSample => ({
 });
 
 export function build(
-  options: { values?: number[]; quoteValues?: number[]; middleware?: MiddlewareHandler; balanceUsdc?: number } = {},
+  options: {
+    values?: number[];
+    quoteValues?: number[];
+    middleware?: MiddlewareHandler;
+    balanceUsdc?: number;
+    signalResults?: (ClassifierVote | FailedSignalSource)[];
+  } = {},
 ) {
   const values = options.values ?? [0.1, 0.1001, 0.0999];
   const quoteValues = options.quoteValues ?? values;
@@ -58,6 +64,7 @@ export function build(
       });
     },
   };
+  const signal = createFixtureSignalService(options.signalResults);
   const receipts = createReceiptService({
     store: receiptStore,
     signer: createEcdsaSigner(PRIVATE_KEY),
@@ -71,33 +78,12 @@ export function build(
     chain: "hedera:testnet",
     agentAccountId: "0.0.1001",
   });
-  const books = createBooksService({
-    ledger,
-    receipts: receiptStore,
-    batcher: new LedgerBatcher({
-      store: ledger,
-      publisher: { publishBatch: async () => ({ topicId: "0.0.2002", sequenceNumber: 1, transactionId: "0.0.1001@3.3" }) },
-    }),
-    balances: {
-      readBalances: async () => ({ balanceUsdc: options.balanceUsdc ?? 10, balanceHbar: 100 }),
-      getHbarPriceUsd: async () => 0.048,
-    },
-    explorer: {
-      txUrl: hashScanTxUrl,
-      topicUrl: (id) => `https://hashscan.io/testnet/topic/${id}`,
-      mirrorMessageUrl: (topic, seq) => `https://mirror.test/${topic}/${seq}`,
-    },
-    builderAccounts: [],
-    initialBasePriceAtomic: config.priceUsdcAtomic,
-    network: config.network,
-    agentAccountId: "0.0.1001",
-    hcsLedgerTopicId: "0.0.2002",
-    seed: { txId: "0.0.2-1796377005-271750865", amountHbar: 20, timestamp: "2026-12-04T09:36:51.849Z" },
-  });
+  const books = createFixtureBooks({ ledger, receipts: receiptStore, balanceUsdc: options.balanceUsdc });
   const app = createAgentApp({
     config,
     quorum,
     quoteQuorum,
+    signal,
     receipts,
     books,
     x402Middleware: options.middleware ?? (async (_c, next) => next()),

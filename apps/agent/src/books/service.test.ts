@@ -73,7 +73,7 @@ function setup(balances = { balanceUsdc: 10, balanceHbar: 100 }) {
 const sale = (books: BooksService, receiptId: string, buyer: string | null, priceAtomic = "5000") =>
   books.recordSaleRevenue({
     receiptId,
-    pair: "HBAR-USDC",
+    label: "HBAR-USDC",
     buyerAccountId: buyer,
     priceAtomic,
     asset: "0.0.429274",
