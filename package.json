@@ -15,6 +15,7 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "desloppify": "pnpm -r --workspace-concurrency=1 desloppify",
     "keygen": "pnpm --filter @vouch/agent keygen",
+    "keygen:mainnet": "pnpm --filter @vouch/agent keygen:mainnet",
     "bootstrap:hedera": "pnpm --filter @vouch/agent bootstrap:hedera",
     "test:x402": "pnpm --filter @vouch/agent test:x402",
     "test:signal": "pnpm --filter @vouch/agent test:signal",

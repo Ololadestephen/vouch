@@ -21,7 +21,8 @@
     "tachi:claim": "tsx src/scripts/claim-tachi.ts",
     "tachi:deploy": "tsx src/scripts/deploy-tachi.ts",
     "tachi:demo": "tsx src/scripts/demo-tachi.ts",
-    "desloppify": "desloppify --lang typescript scan --path . --no-badge"
+    "desloppify": "desloppify --lang typescript scan --path . --no-badge",
+    "keygen:mainnet": "tsx src/scripts/keygen-mainnet.ts"
   },
   "dependencies": {
     "@hashgraph/hedera-agent-kit": "4.2.0",
