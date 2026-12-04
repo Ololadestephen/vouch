@@ -13,8 +13,8 @@ function fakeFetch(body: unknown, status = 200) {
 
 describe("VouchClient URLs", () => {
   it("defaults to the public Fly.io agent", () => {
-    expect(DEFAULT_VOUCH_URL).toBe("https://vouch-hedera-agent.fly.dev");
-    expect(createVouchClient().priceUrl()).toBe("https://vouch-hedera-agent.fly.dev/v1/price?pair=HBAR-USDC");
+    expect(DEFAULT_VOUCH_URL).toBe("https://usevouch.fly.dev");
+    expect(createVouchClient().priceUrl()).toBe("https://usevouch.fly.dev/v1/price?pair=HBAR-USDC");
   });
 
   it("builds price, signal and receipt URLs and strips trailing slashes", () => {

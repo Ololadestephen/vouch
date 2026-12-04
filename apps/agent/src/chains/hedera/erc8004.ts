@@ -6,6 +6,7 @@ export const ERC8004_ABI = parseAbi([
   "function register(string agentURI) returns (uint256 agentId)",
   "function ownerOf(uint256 tokenId) view returns (address)",
   "function tokenURI(uint256 tokenId) view returns (string)",
+  "function setAgentURI(uint256 agentId, string newURI)",
   "event Registered(uint256 indexed agentId, string agentURI, address indexed owner)",
   "event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)",
 ]);
@@ -16,6 +17,7 @@ export type Erc8004Registration = {
   tokenUri: string;
   txHash: Hex | null;
   minted: boolean;
+  updateTxHash: Hex | null;
 };
 
 export function hederaTestnetChain(rpcUrl: string) {
@@ -52,13 +54,24 @@ export async function registerOrVerifyAgentIdentity(input: {
     agentId = minted.toString();
   }
 
-  const [owner, tokenUri] = await Promise.all([
-    publicClient.readContract({ ...registry, functionName: "ownerOf", args: [BigInt(agentId)] }),
-    publicClient.readContract({ ...registry, functionName: "tokenURI", args: [BigInt(agentId)] }),
-  ]);
+  const read = () =>
+    Promise.all([
+      publicClient.readContract({ ...registry, functionName: "ownerOf", args: [BigInt(agentId)] }),
+      publicClient.readContract({ ...registry, functionName: "tokenURI", args: [BigInt(agentId)] }),
+    ]);
+  let [owner, tokenUri] = await read();
   if (owner.toLowerCase() !== account.address.toLowerCase()) {
     throw new Error(`agent ${agentId} is owned by ${owner}, not ${account.address}`);
   }
+
+  let updateTxHash: Hex | null = null;
+  if (tokenUri !== input.agentUri) {
+    const wallet = createWalletClient({ account, chain, transport: http(input.rpcUrl) });
+    updateTxHash = await wallet.writeContract({ ...registry, functionName: "setAgentURI", args: [BigInt(agentId), input.agentUri] });
+    const receipt = await publicClient.waitForTransactionReceipt({ hash: updateTxHash });
+    if (receipt.status !== "success") throw new Error(`setAgentURI transaction ${updateTxHash} reverted`);
+    [owner, tokenUri] = await read();
+  }
   if (tokenUri !== input.agentUri) throw new Error(`agent ${agentId} tokenURI is ${tokenUri}, expected ${input.agentUri}`);
-  return { agentId, owner, tokenUri, txHash, minted: txHash !== null };
+  return { agentId, owner, tokenUri, txHash, minted: txHash !== null, updateTxHash };
 }

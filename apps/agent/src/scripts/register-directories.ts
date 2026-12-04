@@ -19,6 +19,7 @@ type HolClient = {
     estimatedHbar?: number | null;
   }>;
   registerAgent(payload: Json): Promise<Json>;
+  updateAgent(uaid: string, payload: Json): Promise<Json>;
   waitForRegistrationCompletion(attemptId: string, options: Json): Promise<{ status: string }>;
 };
 
@@ -37,7 +38,7 @@ async function checkBazaar(blocky402Url: string, base: string): Promise<void> {
 
 async function registerAgentBazaar(accountId: string, existing: Record<string, string>): Promise<void> {
   if (existing.AGENTBAZAAR_AGENT_ID) {
-    console.log(`AgentBazaar: already registered as ${existing.AGENTBAZAAR_AGENT_ID}`);
+    console.log(`AgentBazaar: already registered as ${existing.AGENTBAZAAR_AGENT_ID} (the API only edits spend policy and webhooks, so the listing has no URL to update)`);
     return;
   }
   const response = await fetch(`${AGENTBAZAAR_API}/agents/register`, {
@@ -61,10 +62,6 @@ async function registerHol(
   config: ReturnType<typeof loadConfig>,
   existing: Record<string, string>,
 ): Promise<void> {
-  if (existing.HOL_UAID) {
-    console.log(`HOL Registry Broker: already registered as ${existing.HOL_UAID}`);
-    return;
-  }
   const { agentAccountId, agentPrivateKey, publicBaseUrl } = config;
   if (!agentAccountId || !agentPrivateKey) throw new Error("agent account and key are required");
   const { RegistryBrokerClient } = await loadHolSdk();
@@ -103,6 +100,11 @@ async function registerHol(
     console.log("HOL Registry Broker: registration needs paid credits; skipped (nothing was spent)");
     return;
   }
+  if (existing.HOL_UAID) {
+    const updated = await client.updateAgent(existing.HOL_UAID, payload);
+    console.log(`HOL Registry Broker: updated ${existing.HOL_UAID} (success=${String(updated.success)}, status=${String(updated.status ?? "n/a")})`);
+    return;
+  }
   let result = await client.registerAgent(payload);
   if (result.success !== true && result.attemptId) {
     const progress = await client.waitForRegistrationCompletion(String(result.attemptId), { timeoutMs: 120_000 });
@@ -132,6 +134,6 @@ const existing = readEnvFile(ENV_PATH);
 if (!config.agentAccountId) throw new Error("Run `pnpm bootstrap:hedera` first");
 const accountId = config.agentAccountId;
 
-await attempt("Blocky402 Bazaar", () => checkBazaar(config.blocky402Url, "https://vouch-hedera-agent.fly.dev"));
+await attempt("Blocky402 Bazaar", () => checkBazaar(config.blocky402Url, config.publicBaseUrl));
 await attempt("AgentBazaar", () => registerAgentBazaar(accountId, existing));
 await attempt("HOL Registry Broker", () => registerHol(config, existing));

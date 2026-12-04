@@ -37,7 +37,7 @@ const label =
 const ensName = `${label}.eth`;
 const records = buildVouchEnsRecords({
   ensName,
-  publicBaseUrl: "https://vouch-hedera-agent.fly.dev",
+  publicBaseUrl: config.publicBaseUrl,
   erc8004AgentId,
   agentAccountId,
   agentEvmAddress: agentEvmAddress as `0x${string}`,

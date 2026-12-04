@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Docs · Vouch" };
 
-const DEFAULT_AGENT_URL = "https://vouch-hedera-agent.fly.dev";
+const DEFAULT_AGENT_URL = "https://usevouch.fly.dev";
 const HCS14_UAID =
   "uaid:aid:TaZV7vqb16AiQqEeo47UZj4AzgAMVDiBpj4zqgKTbA2MMM17k2bfeN7RkfdKffFhc;uid=vouch;registry=hashgraph-online;proto=a2a;nativeId=vouch";
 const AGENTBAZAAR_ID = "agt_3MMuum-osIG7";

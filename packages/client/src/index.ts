@@ -16,7 +16,7 @@ import type {
 
 export type * from "./types.js";
 
-export const DEFAULT_VOUCH_URL = "https://vouch-hedera-agent.fly.dev";
+export const DEFAULT_VOUCH_URL = "https://usevouch.fly.dev";
 
 export type VouchClientConfig = {
   baseUrl?: string;

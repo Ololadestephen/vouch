@@ -18,7 +18,7 @@ import { HEDERA_TESTNET_USDC_EVM, PAYMENT_PREFERENCE_DATA_KEY, decodeEnsip31Pref
 const AGENT = "0x17a3bed8ba42065714abd54634c8682b59e35a45" as const;
 const records = buildVouchEnsRecords({
   ensName: "vouch.eth",
-  publicBaseUrl: "https://vouch-hedera-agent.fly.dev",
+  publicBaseUrl: "https://usevouch.fly.dev",
   erc8004AgentId: "248",
   agentAccountId: "0.0.11726403",
   agentEvmAddress: AGENT,
@@ -46,9 +46,9 @@ describe("buildVouchEnsRecords", () => {
   it("builds the ENSIP-25 and ENSIP-26 text records", () => {
     expect(records.ensip25Key).toBe("agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][248]");
     expect(records.textRecords[records.ensip25Key]).toBe("1");
-    expect(records.textRecords["agent-endpoint[a2a]"]).toBe("https://vouch-hedera-agent.fly.dev/.well-known/agent.json");
-    expect(records.textRecords["agent-endpoint[ucp]"]).toBe("https://vouch-hedera-agent.fly.dev/.well-known/ucp");
-    expect(records.textRecords["agent-endpoint[web]"]).toBe("https://vouch-hedera-agent.fly.dev");
+    expect(records.textRecords["agent-endpoint[a2a]"]).toBe("https://usevouch.fly.dev/.well-known/agent.json");
+    expect(records.textRecords["agent-endpoint[ucp]"]).toBe("https://usevouch.fly.dev/.well-known/ucp");
+    expect(records.textRecords["agent-endpoint[web]"]).toBe("https://usevouch.fly.dev");
     const context = records.textRecords["agent-context"] ?? "";
     expect(context).toContain("0.0.11726403");
     expect(context).toContain("#248");

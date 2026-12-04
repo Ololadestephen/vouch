@@ -1,4 +1,4 @@
-app = "vouch-hedera-agent"
+app = "usevouch"
 primary_region = "iad"
 
 [build]

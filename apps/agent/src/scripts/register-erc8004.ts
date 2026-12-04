@@ -10,7 +10,7 @@ if (!config.agentPrivateKey) throw new Error("Run `pnpm keygen` and `pnpm bootst
 const result = await registerOrVerifyAgentIdentity({
   rpcUrl: config.hederaJsonRpcUrl,
   agentPrivateKey: config.agentPrivateKey,
-  agentUri: `${config.publicBaseUrl.startsWith("http://localhost") ? "https://vouch-hedera-agent.fly.dev" : config.publicBaseUrl}/.well-known/erc8004.json`,
+  agentUri: `${config.publicBaseUrl}/.well-known/erc8004.json`,
   existingAgentId: config.erc8004AgentId,
 });
 
@@ -21,3 +21,4 @@ console.log(`agentRegistry: eip155:${HEDERA_TESTNET_CHAIN_ID}:${HEDERA_TESTNET_E
 console.log(`ownerOf: ${result.owner}`);
 console.log(`tokenURI: ${result.tokenUri}`);
 if (result.txHash) console.log(`Transaction: ${hashScanTxUrl(result.txHash)}`);
+if (result.updateTxHash) console.log(`tokenURI updated via setAgentURI: ${hashScanTxUrl(result.updateTxHash)}`);
