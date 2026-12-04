@@ -1,12 +1,13 @@
 import { KpiStrip } from "../components/KpiStrip";
 import { LiveFeed } from "../components/LiveFeed";
 import { TryItCard } from "../components/TryItCard";
-import { AGENT_URL, getBooks, getReceipts } from "../lib/api";
+import Link from "next/link";
+import { AGENT_URL, getBooks, getReceipts, getTachiBooks } from "../lib/api";
 
 export const dynamic = "force-dynamic";
 
 export default async function Overview() {
-  const [books, receipts] = await Promise.all([getBooks(), getReceipts({ limit: 15 })]);
+  const [books, receipts, tachi] = await Promise.all([getBooks(), getReceipts({ limit: 15 }), getTachiBooks()]);
   const builders = new Set(books?.entries.filter((entry) => entry.isBuilder).map((entry) => entry.counterparty));
 
   return (
@@ -21,6 +22,13 @@ export default async function Overview() {
       ) : (
         <p className="muted">The books are unavailable right now because the agent is unreachable.</p>
       )}
+      {tachi?.configured ? (
+        <p>
+          <Link href="/books#tachi" className="chip">
+            Also sold on Bitcoin via Tachi →
+          </Link>
+        </p>
+      ) : null}
       <div className="grid12">
         <div className="col-8">
           <LiveFeed receipts={receipts} builders={builders} />

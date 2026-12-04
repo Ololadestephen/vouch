@@ -2,12 +2,19 @@ import { DirectoriesCard } from "../../components/agent/DirectoriesCard";
 import { HealthCard } from "../../components/agent/HealthCard";
 import { IdentityCard } from "../../components/agent/IdentityCard";
 import { PolicyCard } from "../../components/agent/PolicyCard";
-import { getBooks, getHealth, getIdentity, getReceipts } from "../../lib/api";
+import { TachiInfoCard } from "../../components/TachiInfoCard";
+import { getBooks, getHealth, getIdentity, getReceipts, getTachiBooks } from "../../lib/api";
 
 export const dynamic = "force-dynamic";
 
 export default async function AgentPage() {
-  const [identity, health, books, latest] = await Promise.all([getIdentity(), getHealth(), getBooks(), getReceipts({ limit: 1 })]);
+  const [identity, health, books, latest, tachi] = await Promise.all([
+    getIdentity(),
+    getHealth(),
+    getBooks(),
+    getReceipts({ limit: 1 }),
+    getTachiBooks(),
+  ]);
 
   return (
     <main>
@@ -23,6 +30,7 @@ export default async function AgentPage() {
       )}
       <PolicyCard books={books} />
       <DirectoriesCard directories={identity?.directories ?? null} />
+      {tachi?.configured ? <TachiInfoCard tachi={tachi} variant="agent" /> : null}
       <HealthCard health={health} lastReceipt={latest?.[0]} />
     </main>
   );

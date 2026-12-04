@@ -1,14 +1,15 @@
-import { AGENT_URL, formatUsd, getBooks } from "../../lib/api";
+import { AGENT_URL, formatUsd, getBooks, getTachiBooks } from "../../lib/api";
 import { BooksChart } from "../../components/books/BooksChart";
 import { LedgerTable } from "../../components/books/LedgerTable";
 import { MarginTable } from "../../components/books/MarginTable";
+import { TachiSection } from "../../components/books/TachiSection";
 import { PolicyPanel } from "../../components/books/PolicyPanel";
 import { KpiStrip } from "../../components/KpiStrip";
 
 export const dynamic = "force-dynamic";
 
 export default async function BooksPage() {
-  const books = await getBooks();
+  const [books, tachi] = await Promise.all([getBooks(), getTachiBooks()]);
   if (!books) {
     return (
       <main>
@@ -58,6 +59,7 @@ export default async function BooksPage() {
           <BooksChart series={books.cumulativeSeries} />
           <MarginTable rows={books.marginPerSale} />
           <LedgerTable entries={books.entries} />
+          {tachi?.configured ? <TachiSection tachi={tachi} /> : null}
         </div>
         <div className="col-4">
           <PolicyPanel books={books} />
