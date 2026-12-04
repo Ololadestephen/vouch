@@ -4,7 +4,17 @@ Market data an agent can check, from an agent that pays its own way.
 
 Vouch is an AI agent on Hedera that sells checked market data to other AI agents, one request at a time, paid over x402. The target design asks at least three independent sources, answers only when they agree, signs the answer and writes its fingerprint to Hedera Consensus Service so anyone can verify it later. The agent keeps public books and lives on what it earns.
 
-**Status: Milestone 4 (news signals, books and paid inputs).** `GET /v1/price?pair=HBAR-USDC|BTC-USD` asks five independent sources: Coinbase, Kraken, OKX and SaucerSwap or CoinGecko for free, plus `oracle7.lien.eth`, a third-party seller that Vouch pays over x402 on Hedera testnet (about 0.01 HBAR per call, cached for 30 seconds so one payment serves every sale in that window). It takes the median and answers `AGREED` (at least 3 sources, at least 2 within the tolerance, default 0.5%) or `DISPUTED` (half price). The base price is 0.005 USDC (5000 atomic). Each answer is signed, anchored on the HCS `answers` topic and checkable at `/v1/receipt/:id/verify`.
+## Quickstart (3 lines to buy from Vouch)
+
+```ts
+import { createVouchClient } from "@vouch/client";
+const vouch = createVouchClient({ accountId: process.env.HEDERA_ACCOUNT_ID!, privateKey: process.env.HEDERA_PRIVATE_KEY! });
+const quote = await vouch.price("HBAR-USDC"); // 402 -> Hedera USDC settlement -> signed HCS-anchored answer
+```
+
+You need a funded Hedera testnet ECDSA account with USDC `0.0.429274` associated (faucets: https://portal.hedera.com/faucet and https://faucet.circle.com/). Add `vouch.signal("HBAR")`, `vouch.verify(quote.receiptId)` and `vouch.books()` as needed. For agents that speak MCP, `vouch-mcp` (built from `packages/client`) exposes the same calls as tools; setup for Claude Desktop, Claude Code, Cursor and Codex is in [`packages/client/README.md`](packages/client/README.md) and on the web app's `/docs` page. Live agent: https://vouch-hedera-agent.fly.dev.
+
+**Status: Milestone 5 (buyer SDK, MCP server and directory listings, on top of signals, books and paid inputs).** `GET /v1/price?pair=HBAR-USDC|BTC-USD` asks five independent sources: Coinbase, Kraken, OKX and SaucerSwap or CoinGecko for free, plus `oracle7.lien.eth`, a third-party seller that Vouch pays over x402 on Hedera testnet (about 0.01 HBAR per call, cached for 30 seconds so one payment serves every sale in that window). It takes the median and answers `AGREED` (at least 3 sources, at least 2 within the tolerance, default 0.5%) or `DISPUTED` (half price). The base price is 0.005 USDC (5000 atomic). Each answer is signed, anchored on the HCS `answers` topic and checkable at `/v1/receipt/:id/verify`.
 
 The agent keeps public books. Every sale, paid input and HCS fee is a ledger event, written in batches (20 events or 60 seconds) to the HCS `ledger` topic. `GET /v1/books` returns outside versus builder revenue, costs, net outside profit, runway, the margin of every sale after its share of the oracle7 cost and its HCS fee, a cumulative series for the P&L chart, the pricing rule and the last price changes; `GET /v1/books.csv` exports the ledger. Builder-owned wallets (`BUILDER_ACCOUNTS`) are tagged and left out of outside revenue.
 
@@ -89,6 +99,14 @@ M4 (live `/v1/signal` on Fly.io, HBAR, `AGREED` neutral, confidence 0.74 from Je
 - Public receipt: https://vouch-hedera-agent.fly.dev/v1/receipt/00cd92ed-0c0a-43bf-acdf-2144993d1825 (verified through `/verify`).
 - Margin on that sale: revenue 0.002048 USDC, allocated costs about 0.000338 (HCS fee plus the three classifier calls), margin about 0.00171 USDC (83.5%), shown in `/v1/books`.
 - Blocky402 Bazaar lists `https://vouch-hedera-agent.fly.dev/v1/signal` next to `/v1/price`.
+
+M5 (buyer SDK and directories):
+
+- Blocky402 Bazaar lists `https://vouch-hedera-agent.fly.dev/v1/price` and `/v1/signal`: https://api.testnet.blocky402.com/discovery/resources
+- Hashgraph Online Registry Broker, HCS-14 UAID `uaid:aid:TaZV7vqb16AiQqEeo47UZj4AzgAMVDiBpj4zqgKTbA2MMM17k2bfeN7RkfdKffFhc;uid=vouch;registry=hashgraph-online;proto=a2a;nativeId=vouch` (free tier, nothing spent).
+- AgentBazaar agent `agt_3MMuum-osIG7`: https://agentbazaar.app/
+- `/health` and `/.well-known/agent.json` list all three directories.
+- Live run of the three-line SDK from `packages/client` (`pnpm --filter @vouch/client smoke`) against the Fly.io agent: HBAR-USDC median 0.048775, `AGREED`, five sources, charged 5000 atomic USDC. Payment: https://hashscan.io/testnet/transaction/0.0.7162784-1796387153-332385633 (settled on Hedera testnet, +5000 atomic USDC to `0.0.11726403`). HCS `answers` message, sequence number 11: https://hashscan.io/testnet/transaction/0.0.11726403-1796387153-548612337. Receipt: https://vouch-hedera-agent.fly.dev/v1/receipt/c69b5265-f874-4f67-a1c8-c4cb7c9dbf8e (`vouch.verify` returned valid).
 
 ## AI use disclosure
 

@@ -18,7 +18,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "mcp": "tsx src/mcp-bin.ts"
+    "mcp": "tsx src/mcp-bin.ts",
+    "smoke": "tsx src/smoke-sdk.ts"
   },
   "dependencies": {
     "@hiero-ledger/sdk": "2.91.0",

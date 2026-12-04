@@ -3,7 +3,10 @@ const agentUrl = process.env.NEXT_PUBLIC_AGENT_URL;
 export default function Home() {
   return (
     <main>
-      <span className="pill mono">M4 · signals + books · Hedera testnet</span>
+      <span className="pill mono">M5 · buyer SDK + directories · Hedera testnet</span>
+      <p>
+        <a href="/docs">Docs: buy a checked answer in three lines →</a>
+      </p>
       <h1>Market data an agent can check, from an agent that pays its own way.</h1>
       <p className="muted">
         Vouch asks independent sources, answers only when they agree, signs the answer and writes its fingerprint to
@@ -12,8 +15,8 @@ export default function Home() {
       <section className="card">
         <h2>Status</h2>
         <p className="muted">
-          Milestone 4 is live in code: <code>/v1/price</code> and <code>/v1/signal</code> answers are quorum-checked,
-          signed and anchored on Hedera, and every sale and cost goes into public books at <code>/v1/books</code>. The
+          Milestone 5 is live in code: a three-line buyer SDK, an MCP server and directory listings. <code>/v1/price</code> and{" "}
+          <code>/v1/signal</code> answers are quorum-checked, signed and anchored on Hedera, and every sale and cost goes into public books at <code>/v1/books</code>. The
           signal endpoint needs its classifier API keys on the server, so check <code>/health</code> for what is
           configured. The dashboard pages arrive in later milestones. No numbers are shown here until they are real.
         </p>

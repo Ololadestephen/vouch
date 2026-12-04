@@ -1,5 +1,13 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "noEmit": false, "outDir": "dist", "rootDir": "src", "declaration": true },
-  "exclude": ["src/**/*.test.ts"]
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "dist",
+    "rootDir": "src",
+    "declaration": true
+  },
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/smoke-sdk.ts"
+  ]
 }
