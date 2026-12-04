@@ -36,6 +36,24 @@ export async function isTokenAssociated(
   return (body?.tokens?.length ?? 0) > 0;
 }
 
+export type AccountBalances = { hbarTinybars: number; hbar: number; usdcAtomic: number; usdc: number };
+
+export async function fetchAccountBalances(
+  mirrorUrl: string,
+  accountId: string,
+  usdcTokenId: string,
+): Promise<AccountBalances> {
+  const account = await mirrorGet<{ balance: { balance: number } }>(mirrorUrl, `/api/v1/accounts/${accountId}`);
+  if (!account) throw new Error(`Account ${accountId} not found on the mirror node`);
+  const tokens = await mirrorGet<{ tokens?: { balance: number }[] }>(
+    mirrorUrl,
+    `/api/v1/accounts/${accountId}/tokens?token.id=${usdcTokenId}`,
+  );
+  const hbarTinybars = account.balance.balance;
+  const usdcAtomic = tokens?.tokens?.[0]?.balance ?? 0;
+  return { hbarTinybars, hbar: hbarTinybars / 1e8, usdcAtomic, usdc: usdcAtomic / 1e6 };
+}
+
 export function toMirrorTransactionId(transactionId: string): string {
   const match = /^(\d+\.\d+\.\d+)@(\d+)\.(\d+)$/.exec(transactionId);
   if (!match) return transactionId;

@@ -13,9 +13,10 @@ function firstValue(value: string | string[] | undefined): string | null {
   return (Array.isArray(value) ? value[0] : value) ?? null;
 }
 
-export function createPriceResolver(input: { basePriceAtomic: string; asset: string; quorum: QuorumService }) {
-  const fallback: PriceQuote = { amount: input.basePriceAtomic, asset: input.asset };
+export function createPriceResolver(input: { getBasePriceAtomic: () => string; asset: string; quorum: QuorumService }) {
   return async ({ adapter }: PriceQuoteRequest): Promise<PriceQuote> => {
+    const basePriceAtomic = input.getBasePriceAtomic();
+    const fallback: PriceQuote = { amount: basePriceAtomic, asset: input.asset };
     const query = parsePriceQuery(
       firstValue(adapter.getQueryParam?.("pair")),
       firstValue(adapter.getQueryParam?.("toleranceBps")),
@@ -23,7 +24,7 @@ export function createPriceResolver(input: { basePriceAtomic: string; asset: str
     if (!query) return fallback;
     try {
       const evaluation = await input.quorum.getEvaluation(query.pair, query.toleranceBps);
-      const amount = quotePriceAtomic({ basePriceAtomic: input.basePriceAtomic, status: evaluation.status });
+      const amount = quotePriceAtomic({ basePriceAtomic, status: evaluation.status });
       return { amount, asset: input.asset };
     } catch (error) {
       if (error instanceof InsufficientSourcesError) return fallback;

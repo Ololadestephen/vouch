@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  fetchAccountBalances,
   hashScanAccountUrl,
   hashScanTopicUrl,
   hashScanTxUrl,
@@ -51,5 +52,32 @@ describe("mirror node helpers", () => {
     expect(await isTokenAssociated("http://m", "0.0.1", "0.0.429274")).toBe(true);
     respond(200, { tokens: [] });
     expect(await isTokenAssociated("http://m", "0.0.1", "0.0.429274")).toBe(false);
+  });
+
+  it("reads HBAR and USDC balances", async () => {
+    globalThis.fetch = (async (input: RequestInfo | URL) =>
+      new Response(
+        JSON.stringify(
+          String(input).includes("/tokens")
+            ? { tokens: [{ token_id: "0.0.429274", balance: 2_500_000 }] }
+            : { balance: { balance: 1_857_123_425 } },
+        ),
+      )) as typeof fetch;
+    expect(await fetchAccountBalances("http://m", "0.0.1", "0.0.429274")).toEqual({
+      hbarTinybars: 1_857_123_425,
+      hbar: 18.57123425,
+      usdcAtomic: 2_500_000,
+      usdc: 2.5,
+    });
+  });
+
+  it("treats a missing USDC association as zero and a missing account as an error", async () => {
+    globalThis.fetch = (async (input: RequestInfo | URL) =>
+      String(input).includes("/tokens")
+        ? new Response("{}", { status: 404 })
+        : new Response(JSON.stringify({ balance: { balance: 100_000_000 } }))) as typeof fetch;
+    expect((await fetchAccountBalances("http://m", "0.0.1", "0.0.429274")).usdcAtomic).toBe(0);
+    globalThis.fetch = (async () => new Response("{}", { status: 404 })) as typeof fetch;
+    await expect(fetchAccountBalances("http://m", "0.0.1", "0.0.429274")).rejects.toThrow(/not found/);
   });
 });

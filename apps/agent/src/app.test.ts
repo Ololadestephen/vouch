@@ -1,72 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { MiddlewareHandler } from "hono";
-import { createAgentApp } from "./app.js";
-import { parseConfig } from "./config.js";
-import { evaluatePriceQuorum } from "./quorum/engine.js";
 import { InsufficientSourcesError } from "./quorum/engine.js";
-import type { QuorumService } from "./quorum/service.js";
-import type { RawPriceSample, SupportedPair } from "./quorum/types.js";
-import { type AnswerHcsEnvelope, createReceiptService } from "./receipts/service.js";
+import type { AnswerHcsEnvelope } from "./receipts/service.js";
 import { createEcdsaSigner, hashPayload } from "./signing/signer.js";
-import { ReceiptsStore } from "./storage/receipts-db.js";
-
-const config = parseConfig({
-  AGENT_ACCOUNT_ID: "0.0.1001",
-  HCS_ANSWERS_TOPIC_ID: "0.0.2001",
-  HCS_LEDGER_TOPIC_ID: "0.0.2002",
-});
-
-const PRIVATE_KEY = "11".repeat(32);
-
-const sample = (source: string, value: number): RawPriceSample => ({
-  source,
-  value,
-  fetchedAt: "2026-12-04T00:00:00.000Z",
-  sourceHash: `0x${source}`,
-});
-
-function build(options: { values?: number[]; middleware?: MiddlewareHandler } = {}) {
-  const values = options.values ?? [0.1, 0.1001, 0.0999];
-  const published = new Map<number, AnswerHcsEnvelope>();
-  const quorum: QuorumService = {
-    async getEvaluation(pair: SupportedPair, toleranceBps: number) {
-      return evaluatePriceQuorum({
-        pair,
-        samples: values.map((value, i) => sample(`s${i}`, value)),
-        tolerancePct: toleranceBps / 10_000,
-      });
-    },
-  };
-  const receipts = createReceiptService({
-    store: new ReceiptsStore(":memory:"),
-    signer: createEcdsaSigner(PRIVATE_KEY),
-    publisher: {
-      async publishAnswer(envelope) {
-        const sequenceNumber = published.size + 1;
-        published.set(sequenceNumber, envelope);
-        return { topicId: "0.0.2001", sequenceNumber, transactionId: `0.0.1001@1796400000.00000000${sequenceNumber}` };
-      },
-    },
-    chain: "hedera:testnet",
-    agentAccountId: "0.0.1001",
-  });
-  const app = createAgentApp({
-    config,
-    quorum,
-    receipts,
-    x402Middleware: options.middleware ?? (async (_c, next) => next()),
-    fetchHcsMessage: async (_topic, sequence) => {
-      const envelope = published.get(sequence);
-      return envelope && { message: JSON.stringify(envelope), consensusTimestamp: "1796400001.000000000" };
-    },
-  });
-  return { app, published, quorum };
-}
-
-const get = async (app: ReturnType<typeof build>["app"], path: string) => {
-  const response = await app.request(path);
-  return { status: response.status, body: await response.json(), headers: response.headers };
-};
+import { PRIVATE_KEY, build, get, paid } from "./test-support/app-fixture.js";
 
 describe("free endpoints", () => {
   const { app } = build();
@@ -75,7 +11,7 @@ describe("free endpoints", () => {
     const { body } = await get(app, "/health");
     expect(body).toMatchObject({
       status: "ok",
-      milestone: "M2",
+      milestone: "M3",
       supportedPairs: ["HBAR-USDC", "BTC-USD"],
       agentAccountId: "0.0.1001",
       hcsAnswersTopicId: "0.0.2001",
@@ -86,7 +22,7 @@ describe("free endpoints", () => {
     const { body } = await get(app, "/.well-known/agent.json");
     expect(body.name).toBe("Vouch");
     expect(body.x402.payTo).toBe("0.0.1001");
-    expect(body.skills.map((s: { id: string }) => s.id)).toEqual(["price", "receipt"]);
+    expect(body.skills.map((s: { id: string }) => s.id)).toEqual(["price", "receipt", "books"]);
   });
 
   it("serves a UCP manifest declaring the Hedera x402 payment handler", async () => {
@@ -159,14 +95,6 @@ describe("GET /v1/price", () => {
 });
 
 describe("receipts", () => {
-  const settlement = Buffer.from(
-    JSON.stringify({ success: true, transaction: "0.0.7162784@1796400000.123456789", payer: "0.0.9009", network: "hedera:testnet" }),
-  ).toString("base64");
-  const paid: MiddlewareHandler = async (c, next) => {
-    await next();
-    c.header("PAYMENT-RESPONSE", settlement);
-  };
-
   it("attaches the settled payment and serves the receipt", async () => {
     const { app } = build({ middleware: paid });
     const { body: answer } = await get(app, "/v1/price");

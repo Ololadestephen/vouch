@@ -33,6 +33,13 @@ describe("VouchClient", () => {
     expect(calls).toEqual(["http://x/v1/receipt/abc", "http://x/v1/receipt/abc/verify"]);
   });
 
+  it("reads the public books", async () => {
+    const { calls, impl } = fakeFetch({ summary: { paidCallsTotal: 2 } });
+    const books = await new VouchClient({ baseUrl: "http://x", fetch: impl }).getBooks();
+    expect(books.summary.paidCallsTotal).toBe(2);
+    expect(calls).toEqual(["http://x/v1/books"]);
+  });
+
   it("reads health", async () => {
     const { calls, impl } = fakeFetch({ status: "ok", milestone: "M1" });
     const health = await new VouchClient({ baseUrl: "http://x", fetch: impl }).getHealth();

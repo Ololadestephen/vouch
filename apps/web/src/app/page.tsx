@@ -3,7 +3,7 @@ const agentUrl = process.env.NEXT_PUBLIC_AGENT_URL;
 export default function Home() {
   return (
     <main>
-      <span className="pill mono">M2 · live quorum + receipts · Hedera testnet</span>
+      <span className="pill mono">M3 · books + paid inputs · Hedera testnet</span>
       <h1>Market data an agent can check, from an agent that pays its own way.</h1>
       <p className="muted">
         Vouch asks independent sources, answers only when they agree, signs the answer and writes its fingerprint to
@@ -12,9 +12,9 @@ export default function Home() {
       <section className="card">
         <h2>Status</h2>
         <p className="muted">
-          Milestone 2 is live in code: <code>/v1/price</code> asks four independent sources, answers AGREED or DISPUTED,
-          signs the answer and anchors it on an HCS topic. Payments settle through Blocky402 on Hedera testnet. The
-          books, KPIs and receipt pages arrive in later milestones. No numbers are shown here until they are real.
+          Milestone 3 is live in code: <code>/v1/price</code> quorum answers include a paid oracle7 input bought over
+          x402, every sale and cost goes into public books at <code>/v1/books</code>, and the base price adapts to
+          runway. The dashboard pages arrive in later milestones. No numbers are shown here until they are real.
         </p>
       </section>
       <section className="card">
@@ -31,6 +31,9 @@ export default function Home() {
               <a href={`${agentUrl}/.well-known/ucp`}>{agentUrl}/.well-known/ucp</a>
             </li>
             <li>{agentUrl}/v1/price?pair=HBAR-USDC (paid, x402)</li>
+            <li>
+              <a href={`${agentUrl}/v1/books`}>{agentUrl}/v1/books</a> (free)
+            </li>
             <li>{agentUrl}/v1/receipt/:id (free)</li>
           </ul>
         ) : (

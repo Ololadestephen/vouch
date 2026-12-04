@@ -73,6 +73,99 @@ export type HealthResponse = {
   hcsLedgerTopicId: string | null;
 };
 
+export type BooksResponse = {
+  network: string;
+  agentAccountId: string;
+  hcsLedgerTopicId: string;
+  hcsLedgerTopicUrl: string;
+  seed: {
+    txId: string;
+    amountHbar: number;
+    amountUsdAtCheck: number;
+    timestamp: string | null;
+    hashScanTxUrl: string;
+    topUpsSinceSeed: number;
+  } | null;
+  summary: {
+    outsideRevenueUsd: number;
+    builderRevenueUsd: number;
+    totalRevenueUsd: number;
+    totalCostsUsd: number;
+    netOutsideProfitUsd: number;
+    netTotalProfitUsd: number;
+    paidCallsTotal: number;
+    outsideCallsCount: number;
+    builderCallsCount: number;
+    uniqueOutsidePayers: number;
+    agreementRate: number | null;
+    currentBasePriceUsdc: number;
+    currentBasePriceAtomic: string;
+    currentDisputedPriceUsdc: number;
+    paidInputsPaused: boolean;
+    balanceUsdc: number;
+    balanceHbar: number;
+    balanceTotalUsd: number;
+    avgDailyCostUsd: number;
+    runwayDays: number | null;
+    avgMarginPerSaleUsd: number | null;
+    avgMarginPct: number | null;
+  };
+  marginPerSale: {
+    eventId: number;
+    receiptId: string | null;
+    timestamp: string;
+    revenueUsd: number;
+    allocatedCostUsd: number;
+    marginUsd: number;
+    marginPct: number;
+    pair: string | null;
+    status: string | null;
+    buyerAccountId: string | null;
+    isBuilder: boolean;
+    paymentTxId: string | null;
+    paymentHashScanUrl: string | null;
+  }[];
+  cumulativeSeries: {
+    timestamp: string;
+    outsideRevenueUsd: number;
+    totalRevenueUsd: number;
+    costsUsd: number;
+    netOutsideProfitUsd: number;
+  }[];
+  pricingPolicy: {
+    rule: string;
+    currentBasePriceAtomic: string;
+    paidInputsPaused: boolean;
+    recentChanges: {
+      id: number;
+      previousPriceAtomic: string;
+      newPriceAtomic: string;
+      runwayDays: number | null;
+      reason: string;
+      createdAt: string;
+    }[];
+  };
+  entries: {
+    id: number;
+    timestamp: string;
+    type: "revenue" | "cost" | "fee";
+    category: string;
+    counterparty: string;
+    isBuilder: boolean;
+    amountUsd: number;
+    amountAtomic: string;
+    asset: string;
+    memo: string;
+    receiptId: string | null;
+    txId: string | null;
+    hashScanTxUrl: string | null;
+    hcsSequenceNumber: number | null;
+    hcsTransactionId: string | null;
+    hcsHashScanTxUrl: string | null;
+    hcsMirrorMessageUrl: string | null;
+  }[];
+};
+
 export type VouchClientConfig = {
   baseUrl: string;
   fetch?: typeof globalThis.fetch;
@@ -97,6 +190,10 @@ export class VouchClient {
 
   getHealth(): Promise<HealthResponse> {
     return this.getJson<HealthResponse>(`${this.baseUrl}/health`);
+  }
+
+  getBooks(): Promise<BooksResponse> {
+    return this.getJson<BooksResponse>(`${this.baseUrl}/v1/books`);
   }
 
   getPrice(pair: string): Promise<PriceResponse> {

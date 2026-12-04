@@ -1,6 +1,7 @@
 import { x402Client, x402HTTPClient } from "@x402/core/client";
 import { Hono } from "hono";
 import type { MiddlewareHandler } from "hono";
+import { cors } from "hono/cors";
 import {
   fetchTopicMessage,
   hashScanTopicUrl,
@@ -8,6 +9,7 @@ import {
   mirrorTopicMessageUrl,
 } from "./chains/hedera/client.js";
 import { PRICE_DESCRIPTION, readSettlement } from "./chains/hedera/x402.js";
+import type { BooksService } from "./books/types.js";
 import type { AgentConfig } from "./config.js";
 import { quotePriceAtomic } from "./pricing/pricing.js";
 import { parsePriceQuery } from "./pricing/query.js";
@@ -18,7 +20,7 @@ import type { QuorumStatus } from "./quorum/types.js";
 import { type HcsMessageFetcher, PRICE_ENDPOINT, type ReceiptService, parsePricePayload } from "./receipts/service.js";
 import type { StoredReceipt } from "./storage/receipts-db.js";
 
-const MILESTONE = "M2";
+const MILESTONE = "M3";
 const UCP_VERSION = "2026-08-25";
 const RECEIPT_ID_HEADER = "X-Vouch-Receipt-Id";
 const PRICE_ATOMIC_HEADER = "X-Vouch-Price-Atomic";
@@ -30,6 +32,7 @@ export type AgentAppOptions = {
   x402Middleware: MiddlewareHandler;
   quorum: QuorumService;
   receipts: ReceiptService;
+  books: BooksService;
   fetchHcsMessage?: HcsMessageFetcher;
 };
 
@@ -39,11 +42,18 @@ function parseLimit(raw: string | null): number {
 }
 
 export function createAgentApp(options: AgentAppOptions): Hono {
-  const { config, x402Middleware, quorum, receipts } = options;
+  const { config, x402Middleware, quorum, receipts, books } = options;
   const fetchHcsMessage: HcsMessageFetcher =
     options.fetchHcsMessage ?? ((topicId, sequence) => fetchTopicMessage(config.mirrorUrl, topicId, sequence));
   const settlementReader = new x402HTTPClient(new x402Client());
   const app = new Hono();
+  app.use(
+    "*",
+    cors({
+      origin: "*",
+      exposeHeaders: ["PAYMENT-REQUIRED", "PAYMENT-RESPONSE", RECEIPT_ID_HEADER, PRICE_ATOMIC_HEADER],
+    }),
+  );
   const priceUrl = `${config.publicBaseUrl}${PRICE_ENDPOINT}`;
   const receiptUrl = (id: string) => `${config.publicBaseUrl}/v1/receipt/${id}`;
   const hedera = {
@@ -52,15 +62,15 @@ export function createAgentApp(options: AgentAppOptions): Hono {
     hcsAnswersTopicId: config.hcsAnswersTopicId ?? null,
     hcsLedgerTopicId: config.hcsLedgerTopicId ?? null,
   };
-  const paymentTerms = {
+  const paymentTerms = () => ({
     version: 2,
     scheme: "exact",
     network: config.network,
     asset: config.usdcTokenId,
-    basePriceAtomic: config.priceUsdcAtomic,
     payTo: config.agentAccountId ?? null,
+    basePriceAtomic: books.getCurrentBasePriceAtomic(),
     facilitator: config.blocky402Url,
-  };
+  });
 
   function receiptView(receipt: StoredReceipt) {
     const payload = parsePricePayload(receipt.payloadJson);
@@ -100,6 +110,8 @@ export function createAgentApp(options: AgentAppOptions): Hono {
       agentAccountId: config.agentAccountId ?? null,
       usdcTokenId: config.usdcTokenId,
       priceUsdcAtomic: config.priceUsdcAtomic,
+      currentBasePriceAtomic: books.getCurrentBasePriceAtomic(),
+      paidInputsPaused: books.isPaidInputsPaused(),
       hcsAnswersTopicId: config.hcsAnswersTopicId ?? null,
       hcsLedgerTopicId: config.hcsLedgerTopicId ?? null,
     }),
@@ -131,8 +143,15 @@ export function createAgentApp(options: AgentAppOptions): Hono {
           tags: ["provenance", "hcs"],
           endpoint: `${config.publicBaseUrl}/v1/receipt/{id}`,
         },
+        {
+          id: "books",
+          name: "Public books",
+          description: "Live revenue, costs, margin per sale and pricing rule, with HashScan and HCS proofs.",
+          tags: ["ledger", "transparency"],
+          endpoint: `${config.publicBaseUrl}/v1/books`,
+        },
       ],
-      x402: paymentTerms,
+      x402: paymentTerms(),
       hedera,
     }),
   );
@@ -153,6 +172,7 @@ export function createAgentApp(options: AgentAppOptions): Hono {
             { version: UCP_VERSION, endpoint: `${config.publicBaseUrl}/v1/receipt/{id}` },
             { version: UCP_VERSION, endpoint: `${config.publicBaseUrl}/v1/receipts` },
           ],
+          "dev.vouch.market_data.books": [{ version: UCP_VERSION, endpoint: `${config.publicBaseUrl}/v1/books` }],
         },
         payment_handlers: {
           "dev.x402.hedera": [
@@ -190,12 +210,24 @@ export function createAgentApp(options: AgentAppOptions): Hono {
     if (c.res.status !== 200 || !receiptId) return;
     try {
       const settlement = readSettlement(c.res, settlementReader);
+      const priceAtomic = c.res.headers.get(PRICE_ATOMIC_HEADER);
+      const buyerAccountId = settlement.payer ?? null;
       receipts.attachPayment(receiptId, {
         paymentTxId: settlement.transaction,
-        buyerAccountId: settlement.payer ?? null,
-        priceAtomic: c.res.headers.get(PRICE_ATOMIC_HEADER),
+        buyerAccountId,
+        priceAtomic,
         asset: config.usdcTokenId,
       });
+      if (priceAtomic) {
+        books.recordSaleRevenue({
+          receiptId,
+          pair: receipts.get(receiptId)?.query ?? "HBAR-USDC",
+          buyerAccountId,
+          priceAtomic,
+          asset: config.usdcTokenId,
+          paymentTxId: settlement.transaction,
+        });
+      }
     } catch {
       return;
     }
@@ -219,11 +251,27 @@ export function createAgentApp(options: AgentAppOptions): Hono {
     }
 
     const receipt = await receipts.issuePriceReceipt(evaluation);
-    const priceAtomic = quotePriceAtomic({ basePriceAtomic: config.priceUsdcAtomic, status: evaluation.status });
+    books.linkReceiptCostGroups(receipt.id, evaluation.sources);
+    if (receipt.hcs) {
+      books.recordHcsAnswerFee({ receiptId: receipt.id, txId: receipt.hcs.transactionId, timestamp: receipt.createdAt });
+    }
+    const priceAtomic = quotePriceAtomic({
+      basePriceAtomic: books.getCurrentBasePriceAtomic(),
+      status: evaluation.status,
+    });
     c.header(RECEIPT_ID_HEADER, receipt.id);
     c.header(PRICE_ATOMIC_HEADER, priceAtomic);
     return c.json({ ...receiptView(receipt), priceAtomic, asset: config.usdcTokenId });
   });
+
+  app.get("/v1/books", async (c) => c.json(await books.getBooks()));
+
+  app.get("/v1/books.csv", (c) =>
+    c.body(books.getCsv(), 200, {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": 'attachment; filename="vouch-books.csv"',
+    }),
+  );
 
   app.get("/v1/receipts", (c) => {
     const params = new URL(c.req.url).searchParams;
