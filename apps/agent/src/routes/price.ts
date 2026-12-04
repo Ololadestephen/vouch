@@ -6,7 +6,8 @@ import { SUPPORTED_PAIRS } from "../quorum/types.js";
 import { PRICE_ENDPOINT } from "../receipts/service.js";
 import { createTachiPaymentMiddleware, tachiPaymentFor } from "../chains/tachi/middleware.js";
 import { signTachiAnswer, tachiPaymentView } from "./tachi.js";
-import { type AnswerRouteDeps, PRICE_ATOMIC_HEADER, RECEIPT_ID_HEADER, anchorAnswer, registerPaidEndpoint } from "./shared.js";
+import { NETWORK_HEADER } from "../wiring/rail.js";
+import { type AnswerRouteDeps, PRICE_ATOMIC_HEADER, RECEIPT_ID_HEADER, anchorAnswer, railFor, registerPaidEndpoint } from "./shared.js";
 
 const TACHI_CHAIN = "tachi";
 const BTC_PAIR = "BTC-USD";
@@ -14,7 +15,7 @@ const BTC_PAIR = "BTC-USD";
 const chainOf = (c: Context): string => new URL(c.req.url).searchParams.get("chain") ?? "hedera";
 
 export function registerPriceRoute(app: Hono, deps: AnswerRouteDeps): void {
-  const { config, quorum, quoteQuorum, receipts, books, view, tachi } = deps;
+  const { quoteQuorum, books, tachi } = deps;
 
   const tachiMiddleware: MiddlewareHandler = tachi
     ? createTachiPaymentMiddleware(tachi, (c) => {
@@ -57,9 +58,10 @@ export function registerPriceRoute(app: Hono, deps: AnswerRouteDeps): void {
     const query = parsePriceQuery(params.get("pair"), params.get("toleranceBps"));
     if (!query) return c.json({ error: "invalid query" }, 400);
 
+    const rail = railFor(deps, c);
     let evaluation;
     try {
-      evaluation = await quorum.getEvaluation(query.pair, query.toleranceBps);
+      evaluation = await rail.quorum.getEvaluation(query.pair, query.toleranceBps);
     } catch (error) {
       if (error instanceof InsufficientSourcesError) {
         return c.json({ error: "no price sources available right now, you were not charged" }, 503);
@@ -82,15 +84,16 @@ export function registerPriceRoute(app: Hono, deps: AnswerRouteDeps): void {
       });
     }
 
-    const receipt = await receipts.issuePriceReceipt(evaluation);
-    anchorAnswer(books, receipt, evaluation.sources);
+    const receipt = await rail.receipts.issuePriceReceipt(evaluation, rail.priceNotice);
+    anchorAnswer(rail.books, receipt, evaluation.sources);
     const priceAtomic = await quoteAtomicFor({
-      quoteQuorum,
+      quoteQuorum: rail.quoteQuorum,
       query,
-      basePriceAtomic: books.getCurrentBasePriceAtomic(),
+      basePriceAtomic: rail.books.getCurrentBasePriceAtomic(),
     });
     c.header(RECEIPT_ID_HEADER, receipt.id);
     c.header(PRICE_ATOMIC_HEADER, priceAtomic);
-    return c.json({ ...view.receipt(receipt), priceAtomic, asset: config.usdcTokenId });
+    c.header(NETWORK_HEADER, rail.network);
+    return c.json({ ...rail.view.receipt(receipt), priceAtomic, asset: rail.usdcTokenId });
   });
 }

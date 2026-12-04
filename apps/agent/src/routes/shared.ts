@@ -7,7 +7,9 @@ import type { QuorumService } from "../quorum/service.js";
 import type { createReceiptView } from "../receipt-view.js";
 import { type ReceiptService, SIGNAL_ENDPOINT } from "../receipts/service.js";
 import type { SignalService } from "../signal/service.js";
+import { detectRequestedHederaNetwork } from "../chains/hedera/x402.js";
 import type { TachiRouteDeps } from "../chains/tachi/middleware.js";
+import { type HederaRail, NETWORK_HEADER } from "../wiring/rail.js";
 import type { StoredReceipt } from "../storage/receipts-db.js";
 
 export const RECEIPT_ID_HEADER = "X-Vouch-Receipt-Id";
@@ -23,7 +25,14 @@ export type AnswerRouteDeps = {
   books: BooksService;
   view: ReturnType<typeof createReceiptView>;
   tachi?: TachiRouteDeps;
+  testnet: HederaRail;
+  mainnet?: HederaRail;
 };
+
+export function railFor(deps: AnswerRouteDeps, c: Context): HederaRail {
+  const wantsMainnet = detectRequestedHederaNetwork(c.req.header("PAYMENT-SIGNATURE")) === "hedera:mainnet";
+  return wantsMainnet && deps.mainnet ? deps.mainnet : deps.testnet;
+}
 
 export type AlternatePayment = { when: (c: Context) => boolean; middleware: MiddlewareHandler };
 
@@ -34,13 +43,15 @@ export function registerPaidEndpoint(
   validate: MiddlewareHandler,
   alternate?: AlternatePayment,
 ): void {
-  const { config, x402Middleware, receipts, books } = deps;
+  const { x402Middleware } = deps;
   const settlementReader = new x402HTTPClient(new x402Client());
 
   const capturePayment: MiddlewareHandler = async (c, next) => {
     await next();
     const receiptId = c.res.headers.get(RECEIPT_ID_HEADER);
     if (c.res.status !== 200 || !receiptId) return;
+    const rail = c.res.headers.get(NETWORK_HEADER) === "hedera:mainnet" && deps.mainnet ? deps.mainnet : deps.testnet;
+    const { receipts, books } = rail;
     try {
       const settlement = readSettlement(c.res, settlementReader);
       const priceAtomic = c.res.headers.get(PRICE_ATOMIC_HEADER);
@@ -49,7 +60,7 @@ export function registerPaidEndpoint(
         paymentTxId: settlement.transaction,
         buyerAccountId,
         priceAtomic,
-        asset: config.usdcTokenId,
+        asset: rail.usdcTokenId,
       });
       const receipt = receipts.get(receiptId);
       if (priceAtomic && receipt) {
@@ -58,7 +69,7 @@ export function registerPaidEndpoint(
           label: receipt.endpoint === SIGNAL_ENDPOINT ? `signal ${receipt.query}` : receipt.query,
           buyerAccountId,
           priceAtomic,
-          asset: config.usdcTokenId,
+          asset: rail.usdcTokenId,
           paymentTxId: settlement.transaction,
         });
       }

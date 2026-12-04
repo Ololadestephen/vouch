@@ -6,6 +6,24 @@ import { SUPPORTED_SIGNAL_ASSETS } from "./signal/types.js";
 
 const UCP_VERSION = "2026-08-25";
 
+export const MAINNET_ERC8004_NOTE =
+  "No canonical ERC-8004 IdentityRegistry is deployed on Hedera mainnet (chain 295) yet; active registration is #248 on Hedera testnet (chain 296).";
+
+export function buildMainnetInfo(config: AgentConfig) {
+  if (!config.mainnetAgentAccountId) return null;
+  return {
+    network: "hedera:mainnet",
+    agentAccountId: config.mainnetAgentAccountId,
+    usdcTokenId: config.mainnetUsdcTokenId,
+    hcsAnswersTopicId: config.mainnetHcsAnswersTopicId ?? null,
+    hcsLedgerTopicId: config.mainnetHcsLedgerTopicId ?? null,
+    facilitator: config.mainnetBlocky402Url,
+    mirrorUrl: config.mainnetMirrorUrl,
+    priceSources: "4 free sources (oracle7.lien.eth is testnet-only)",
+    booksUrl: `${config.publicBaseUrl}/v1/books?network=mainnet`,
+  };
+}
+
 export function buildErc8004Registration(config: AgentConfig) {
   const base = config.publicBaseUrl;
   return {
@@ -33,6 +51,8 @@ export function buildErc8004Registration(config: AgentConfig) {
     hederaAccountId: config.agentAccountId,
     hcs14Uaid: config.holUaid,
     supportedTrust: ["reputation"],
+    mainnet: buildMainnetInfo(config),
+    note: MAINNET_ERC8004_NOTE,
   };
 }
 
@@ -111,6 +131,8 @@ export function buildAgentCard(config: AgentConfig, basePriceAtomic: string) {
       basePriceAtomic,
       facilitator: config.blocky402Url,
     },
+    mainnet: buildMainnetInfo(config),
+    erc8004Note: MAINNET_ERC8004_NOTE,
     directories: buildDirectories(config),
     hcs14Uaid: config.holUaid ?? null,
     erc8004AgentId: config.erc8004AgentId ?? null,
@@ -127,6 +149,7 @@ export function buildAgentCard(config: AgentConfig, basePriceAtomic: string) {
 export function buildUcpManifest(config: AgentConfig) {
   const base = config.publicBaseUrl;
   return {
+    mainnet: buildMainnetInfo(config),
     ucp: {
       version: UCP_VERSION,
       services: {

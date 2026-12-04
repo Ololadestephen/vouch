@@ -1,7 +1,7 @@
 import type { Hex } from "viem";
 import { hashScanAccountUrl, hashScanTxUrl } from "../chains/hedera/client.js";
 import type { AgentConfig } from "../config.js";
-import { buildDirectories } from "../discovery.js";
+import { buildDirectories, buildMainnetInfo } from "../discovery.js";
 import { type ResolvedEnsIdentity, resolveVouchEnsIdentity } from "./ens.js";
 import {
   HEDERA_TESTNET_CHAIN_ID,
@@ -65,6 +65,7 @@ export function createIdentityService(config: AgentConfig, resolveEns: EnsResolv
           registryUrl: config.holUaid ? `https://hol.org/registry/agent/${encodeURIComponent(config.holUaid)}` : null,
         },
         ens: serializeEns(await ens()),
+        mainnet: buildMainnetInfo(config),
         directories: buildDirectories(config),
       };
     },

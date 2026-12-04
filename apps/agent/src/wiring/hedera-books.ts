@@ -2,6 +2,7 @@ import { createBalanceReader } from "../books/balance-reader.js";
 import { createBooksService } from "../books/service.js";
 import type { BooksService } from "../books/types.js";
 import {
+  type HederaNetwork,
   countPostSeedTopUps,
   fetchAccountBalances,
   hashScanTopicUrl,
@@ -20,6 +21,61 @@ import type { Client } from "@hiero-ledger/sdk";
 
 export type HederaBooks = { books: BooksService; batcher: LedgerBatcher; paidSource: PaidPriceSource };
 
+export type NetworkBooksInput = {
+  network: HederaNetwork;
+  mirrorUrl: string;
+  usdcTokenId: string;
+  builderAccounts: string[];
+  priceUsdcAtomic: string;
+  seed: { txId?: string; amountHbar?: number; timestamp?: string };
+  hederaClient: Client;
+  db: SqliteSource;
+  receipts: ReceiptsStore;
+  agentAccountId: string;
+  hcsLedgerTopicId: string;
+};
+
+export function createNetworkBooks(input: NetworkBooksInput): {
+  books: BooksService;
+  batcher: LedgerBatcher;
+  balances: ReturnType<typeof createBalanceReader>;
+} {
+  const { network, mirrorUrl, receipts, agentAccountId } = input;
+  const ledger = new LedgerStore(input.db);
+  const batcher = new LedgerBatcher({
+    store: ledger,
+    publisher: createHederaLedgerPublisher(input.hederaClient, input.hcsLedgerTopicId, network),
+  });
+  const balances = createBalanceReader({
+    readAccount: () => fetchAccountBalances(mirrorUrl, agentAccountId, input.usdcTokenId),
+    receipts,
+    freeSources: fetchPriceSources,
+    countTopUpsSinceSeed: input.seed.timestamp
+      ? () => countPostSeedTopUps(mirrorUrl, agentAccountId, input.seed.timestamp ?? "", input.seed.txId)
+      : undefined,
+  });
+  const books = createBooksService({
+    ledger,
+    receipts,
+    batcher,
+    balances,
+    explorer: {
+      txUrl: (txId) => hashScanTxUrl(txId, network),
+      topicUrl: (topicId) => hashScanTopicUrl(topicId, network),
+      mirrorMessageUrl: (topicId, sequence) => mirrorTopicMessageUrl(mirrorUrl, topicId, sequence),
+    },
+    builderAccounts: input.builderAccounts,
+    initialBasePriceAtomic: input.priceUsdcAtomic,
+    network,
+    agentAccountId,
+    hcsLedgerTopicId: input.hcsLedgerTopicId,
+    seed: input.seed.txId
+      ? { txId: input.seed.txId, amountHbar: input.seed.amountHbar ?? 0, timestamp: input.seed.timestamp ?? null }
+      : undefined,
+  });
+  return { books, batcher, balances };
+}
+
 export function createHederaBooks(input: {
   config: AgentConfig;
   hederaClient: Client;
@@ -29,38 +85,19 @@ export function createHederaBooks(input: {
   agentPrivateKey: string;
   hcsLedgerTopicId: string;
 }): HederaBooks {
-  const { config, receipts, agentAccountId } = input;
-  const ledger = new LedgerStore(input.db);
-  const batcher = new LedgerBatcher({
-    store: ledger,
-    publisher: createHederaLedgerPublisher(input.hederaClient, input.hcsLedgerTopicId),
-  });
-  const balances = createBalanceReader({
-    readAccount: () => fetchAccountBalances(config.mirrorUrl, agentAccountId, config.usdcTokenId),
-    receipts,
-    freeSources: fetchPriceSources,
-    countTopUpsSinceSeed: config.seedTimestamp
-      ? () => countPostSeedTopUps(config.mirrorUrl, agentAccountId, config.seedTimestamp ?? "", config.seedTxId)
-      : undefined,
-  });
-  const books = createBooksService({
-    ledger,
-    receipts,
-    batcher,
-    balances,
-    explorer: {
-      txUrl: hashScanTxUrl,
-      topicUrl: hashScanTopicUrl,
-      mirrorMessageUrl: (topicId, sequence) => mirrorTopicMessageUrl(config.mirrorUrl, topicId, sequence),
-    },
-    builderAccounts: config.builderAccounts,
-    initialBasePriceAtomic: config.priceUsdcAtomic,
+  const { config, agentAccountId } = input;
+  const { books, batcher, balances } = createNetworkBooks({
     network: config.network,
+    mirrorUrl: config.mirrorUrl,
+    usdcTokenId: config.usdcTokenId,
+    builderAccounts: config.builderAccounts,
+    priceUsdcAtomic: config.priceUsdcAtomic,
+    seed: { txId: config.seedTxId, amountHbar: config.seedAmountHbar, timestamp: config.seedTimestamp },
+    hederaClient: input.hederaClient,
+    db: input.db,
+    receipts: input.receipts,
     agentAccountId,
     hcsLedgerTopicId: input.hcsLedgerTopicId,
-    seed: config.seedTxId
-      ? { txId: config.seedTxId, amountHbar: config.seedAmountHbar ?? 0, timestamp: config.seedTimestamp ?? null }
-      : undefined,
   });
 
   const { paidFetch, readTerms } = createOracle7PaidFetch({

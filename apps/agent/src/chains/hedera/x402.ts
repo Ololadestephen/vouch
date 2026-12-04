@@ -6,6 +6,8 @@ import { bazaarResourceServerExtension, declareDiscoveryExtension } from "@x402/
 import { ExactHederaScheme } from "@x402/hedera/exact/server";
 import type { MiddlewareHandler } from "hono";
 import { SUPPORTED_PAIRS } from "../../quorum/types.js";
+import { tryParseJson } from "../../util/json.js";
+import type { HederaNetwork } from "./client.js";
 import { SUPPORTED_SIGNAL_ASSETS } from "../../signal/types.js";
 
 export type ResolvedPrice = { amount: string; asset: string };
@@ -19,7 +21,24 @@ export type HederaX402Options = {
   publicBaseUrl: string;
   resolvePrice?: (context: HTTPRequestContext) => Promise<ResolvedPrice>;
   resolveSignalPrice?: (context: HTTPRequestContext) => Promise<ResolvedPrice>;
+  mainnet?: {
+    blocky402Url: string;
+    agentAccountId: string;
+    usdcTokenId: string;
+    resolvePrice?: (context: HTTPRequestContext) => Promise<ResolvedPrice>;
+    resolveSignalPrice?: (context: HTTPRequestContext) => Promise<ResolvedPrice>;
+  };
 };
+
+export function detectRequestedHederaNetwork(header: string | undefined): HederaNetwork {
+  if (!header) return "hedera:testnet";
+  try {
+    const decoded = tryParseJson(Buffer.from(header, "base64").toString("utf8")) as { accepted?: { network?: string } } | null;
+    return decoded?.accepted?.network === "hedera:mainnet" ? "hedera:mainnet" : "hedera:testnet";
+  } catch {
+    return "hedera:testnet";
+  }
+}
 
 export const PRICE_ROUTE = "GET /v1/price";
 export const SIGNAL_ROUTE = "GET /v1/signal";
@@ -68,21 +87,41 @@ const signalOutputSchema = {
 };
 
 export function createHederaX402Middleware(options: HederaX402Options): MiddlewareHandler {
-  const facilitator = new HTTPFacilitatorClient({ url: options.blocky402Url });
-  const resourceServer = new x402ResourceServer(facilitator)
+  const facilitators = [
+    new HTTPFacilitatorClient({ url: options.blocky402Url }),
+    ...(options.mainnet ? [new HTTPFacilitatorClient({ url: options.mainnet.blocky402Url })] : []),
+  ];
+  const resourceServer = new x402ResourceServer(facilitators)
     .register("hedera:*", new ExactHederaScheme())
     .registerExtension(bazaarResourceServerExtension);
   const staticPrice: ResolvedPrice = { amount: options.priceUsdcAtomic, asset: options.usdcTokenId };
+  const accepts = (
+    testnetPrice: HederaX402Options["resolvePrice"],
+    mainnetPrice: ((context: HTTPRequestContext) => Promise<ResolvedPrice>) | undefined,
+  ) => {
+    const testnet = {
+      scheme: "exact" as const,
+      network: options.network,
+      payTo: options.agentAccountId,
+      price: testnetPrice ?? staticPrice,
+    };
+    if (!options.mainnet) return testnet;
+    const mainnetStatic: ResolvedPrice = { amount: options.priceUsdcAtomic, asset: options.mainnet.usdcTokenId };
+    return [
+      testnet,
+      {
+        scheme: "exact" as const,
+        network: "hedera:mainnet" as const,
+        payTo: options.mainnet.agentAccountId,
+        price: mainnetPrice ?? mainnetStatic,
+      },
+    ];
+  };
 
   return paymentMiddleware(
     {
       [PRICE_ROUTE]: {
-        accepts: {
-          scheme: "exact",
-          network: options.network,
-          payTo: options.agentAccountId,
-          price: options.resolvePrice ?? staticPrice,
-        },
+        accepts: accepts(options.resolvePrice, options.mainnet?.resolvePrice),
         resource: `${options.publicBaseUrl}/v1/price`,
         description: PRICE_DESCRIPTION,
         mimeType: "application/json",
@@ -103,12 +142,7 @@ export function createHederaX402Middleware(options: HederaX402Options): Middlewa
         }),
       },
       [SIGNAL_ROUTE]: {
-        accepts: {
-          scheme: "exact",
-          network: options.network,
-          payTo: options.agentAccountId,
-          price: options.resolveSignalPrice ?? staticPrice,
-        },
+        accepts: accepts(options.resolveSignalPrice, options.mainnet?.resolveSignalPrice),
         resource: `${options.publicBaseUrl}/v1/signal`,
         description: SIGNAL_DESCRIPTION,
         mimeType: "application/json",

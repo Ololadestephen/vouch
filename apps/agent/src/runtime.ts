@@ -11,6 +11,7 @@ import { openSqlite } from "./storage/sqlite.js";
 import { type HederaBooks, createHederaBooks } from "./wiring/hedera-books.js";
 import { createSignalWiring } from "./wiring/signal.js";
 import { createTachiWiring } from "./wiring/tachi.js";
+import { createMainnetRail } from "./wiring/mainnet.js";
 import { createX402Wiring } from "./wiring/x402.js";
 
 export type AgentRuntime = {
@@ -50,7 +51,8 @@ export function createAgentRuntime(config: AgentConfig, fetchSources?: SourceFet
     agentAccountId,
   });
 
-  const x402Middleware = createX402Wiring({ config, agentAccountId, books, quoteQuorum });
+  const mainnet = createMainnetRail(config, quoteQuorum);
+  const x402Middleware = createX402Wiring({ config, agentAccountId, books, quoteQuorum, mainnet });
 
   const tachi = createTachiWiring(config, db, createEcdsaSigner(agentPrivateKey));
   books.startPricingLoop();
@@ -66,10 +68,12 @@ export function createAgentRuntime(config: AgentConfig, fetchSources?: SourceFet
       receipts,
       books,
       tachi,
+      mainnet,
     }),
     books,
     tachiStore: tachi.store,
     close: () => {
+      mainnet?.close();
       books.stopPricingLoop();
       batcher.stop();
       db.close();

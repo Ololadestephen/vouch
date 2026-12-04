@@ -22,7 +22,11 @@ export type SignedPricePayload = {
   timestamp: string;
   chain: string;
   agentAccountId: string;
+  sourcePolicy?: string;
+  notice?: string;
 };
+
+export type PriceNotice = { sourcePolicy?: string; notice?: string };
 
 export type SignedSignalPayload = {
   receiptId: string;
@@ -72,7 +76,7 @@ export type ReceiptVerification = {
 
 export type ReceiptService = {
   readonly store: ReceiptsStore;
-  issuePriceReceipt(evaluation: QuorumEvaluation): Promise<StoredReceipt>;
+  issuePriceReceipt(evaluation: QuorumEvaluation, extra?: PriceNotice): Promise<StoredReceipt>;
   issueSignalReceipt(evaluation: SignalEvaluation): Promise<StoredReceipt>;
   attachPayment(receiptId: string, payment: ReceiptPayment): void;
   get(id: string): StoredReceipt | undefined;
@@ -102,6 +106,8 @@ const payloadSchema = z.object({
   sources: z.array(z.unknown()),
   failedSources: z.array(z.unknown()),
   timestamp: z.string(),
+  sourcePolicy: z.string().optional(),
+  notice: z.string().optional(),
 });
 
 export function parsePricePayload(payloadJson: string) {
@@ -174,7 +180,7 @@ export function createReceiptService(deps: ReceiptServiceDeps): ReceiptService {
   return {
     store,
 
-    issuePriceReceipt(evaluation) {
+    issuePriceReceipt(evaluation, extra) {
       const payload: SignedPricePayload = {
         receiptId: randomUUID(),
         endpoint: PRICE_ENDPOINT,
@@ -188,6 +194,8 @@ export function createReceiptService(deps: ReceiptServiceDeps): ReceiptService {
         timestamp: evaluation.evaluatedAt,
         chain: deps.chain,
         agentAccountId: deps.agentAccountId,
+        ...(extra?.sourcePolicy ? { sourcePolicy: extra.sourcePolicy } : {}),
+        ...(extra?.notice ? { notice: extra.notice } : {}),
       };
       return issue(payload, { query: payload.pair, numeric: payload.price, envelope: { pair: payload.pair, price: payload.price } });
     },

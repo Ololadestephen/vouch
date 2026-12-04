@@ -79,19 +79,19 @@ function isAlreadyAssociated(error: unknown): boolean {
   return status?.toString() === Status.TokenAlreadyAssociatedToAccount.toString();
 }
 
-export function createHederaAnswersPublisher(client: Client, topicId: string): AnswersPublisher {
+export function createHederaAnswersPublisher(client: Client, topicId: string, network: HederaNetwork = "hedera:testnet"): AnswersPublisher {
   return {
     async publishAnswer(envelope: AnswerHcsEnvelope) {
-      const { sequenceNumber, transactionId } = await submitHcsMessage(client, topicId, JSON.stringify(envelope));
+      const { sequenceNumber, transactionId } = await submitHcsMessage(client, topicId, JSON.stringify(envelope), network);
       return { topicId, sequenceNumber, transactionId };
     },
   };
 }
 
-export function createHederaLedgerPublisher(client: Client, topicId: string): LedgerBatchPublisher {
+export function createHederaLedgerPublisher(client: Client, topicId: string, network: HederaNetwork = "hedera:testnet"): LedgerBatchPublisher {
   return {
     async publishBatch(message: string) {
-      const { sequenceNumber, transactionId } = await submitHcsMessage(client, topicId, message);
+      const { sequenceNumber, transactionId } = await submitHcsMessage(client, topicId, message, network);
       return { topicId, sequenceNumber, transactionId };
     },
   };
