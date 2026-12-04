@@ -18,6 +18,8 @@
     "test:signal": "pnpm --filter @vouch/agent test:signal",
     "mcp": "pnpm --filter @vouch/client mcp",
     "register:directories": "pnpm --filter @vouch/agent register:directories",
+    "register:erc8004": "pnpm --filter @vouch/agent register:erc8004",
+    "keygen:ens": "pnpm --filter @vouch/agent keygen:ens",
     "smoke:remote": "pnpm --filter @vouch/agent smoke:remote"
   },
   "devDependencies": {

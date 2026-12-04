@@ -13,7 +13,9 @@
     "test:x402": "tsx src/scripts/test-x402.ts",
     "smoke:remote": "tsx src/scripts/smoke-remote.ts",
     "test:signal": "tsx src/scripts/test-signal.ts",
-    "register:directories": "tsx src/scripts/register-directories.ts"
+    "register:directories": "tsx src/scripts/register-directories.ts",
+    "register:erc8004": "tsx src/scripts/register-erc8004.ts",
+    "keygen:ens": "tsx src/scripts/keygen-ens.ts"
   },
   "dependencies": {
     "@hashgraph/hedera-agent-kit": "4.2.0",

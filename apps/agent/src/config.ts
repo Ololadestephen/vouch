@@ -40,6 +40,12 @@ const envSchema = z.object({
   HCS_LEDGER_TOPIC_ID: optionalEntityId,
   ENS_NAME: optionalString,
   ERC8004_AGENT_ID: optionalString,
+  ERC8004_REGISTER_TX: optionalString,
+  ENS_RESOLVER_ADDRESS: evmAddress,
+  ENS_OWNER_ADDRESS: evmAddress,
+  ENS_OWNER_PRIVATE_KEY: optionalString,
+  SEPOLIA_RPC_URL: z.url().default("https://ethereum-sepolia-rpc.publicnode.com"),
+  HEDERA_JSON_RPC_URL: z.url().default("https://testnet.hashio.io/api"),
   ORACLE7_URL: z.url().default("https://oracle7-production.up.railway.app"),
   TYPESAFE_API_KEY: optionalString,
   TYPESAFE_API_URL: z.url().default("https://api.typesafe.ai"),
@@ -75,6 +81,12 @@ export type AgentConfig = {
   hcsLedgerTopicId?: string;
   ensName?: string;
   erc8004AgentId?: string;
+  erc8004RegisterTx?: string;
+  ensResolverAddress?: string;
+  ensOwnerAddress?: string;
+  ensOwnerPrivateKey?: string;
+  sepoliaRpcUrl: string;
+  hederaJsonRpcUrl: string;
   oracle7Url: string;
   typesafeApiKey?: string;
   typesafeApiUrl: string;
@@ -120,6 +132,12 @@ export function parseConfig(env: Record<string, string | undefined>): AgentConfi
     hcsLedgerTopicId: e.HCS_LEDGER_TOPIC_ID,
     ensName: e.ENS_NAME,
     erc8004AgentId: e.ERC8004_AGENT_ID,
+    erc8004RegisterTx: e.ERC8004_REGISTER_TX,
+    ensResolverAddress: e.ENS_RESOLVER_ADDRESS,
+    ensOwnerAddress: e.ENS_OWNER_ADDRESS,
+    ensOwnerPrivateKey: e.ENS_OWNER_PRIVATE_KEY,
+    sepoliaRpcUrl: e.SEPOLIA_RPC_URL,
+    hederaJsonRpcUrl: e.HEDERA_JSON_RPC_URL,
     oracle7Url: e.ORACLE7_URL.replace(/\/$/, ""),
     typesafeApiKey: e.TYPESAFE_API_KEY,
     typesafeApiUrl: e.TYPESAFE_API_URL.replace(/\/$/, ""),

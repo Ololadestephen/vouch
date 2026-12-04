@@ -1,9 +1,40 @@
 import { PRICE_DESCRIPTION, SIGNAL_DESCRIPTION } from "./chains/hedera/x402.js";
 import type { AgentConfig } from "./config.js";
 import { SUPPORTED_PAIRS } from "./quorum/types.js";
+import { HEDERA_TESTNET_CHAIN_ID, HEDERA_TESTNET_ERC8004_REGISTRY } from "./identity/erc7930.js";
 import { SUPPORTED_SIGNAL_ASSETS } from "./signal/types.js";
 
 const UCP_VERSION = "2026-08-25";
+
+export function buildErc8004Registration(config: AgentConfig) {
+  const base = config.publicBaseUrl;
+  return {
+    type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+    name: "Vouch",
+    description:
+      "An AI agent on Hedera that sells checked market data and news signals to other agents over x402 and keeps public books.",
+    active: true,
+    x402Support: true,
+    services: [
+      { name: "A2A", endpoint: `${base}/.well-known/agent.json` },
+      { name: "UCP", endpoint: `${base}/.well-known/ucp` },
+      { name: "web", endpoint: base },
+      { name: "x402", endpoint: `${base}/v1/price` },
+    ],
+    registrations: config.erc8004AgentId
+      ? [
+          {
+            agentId: Number(config.erc8004AgentId),
+            agentRegistry: `eip155:${HEDERA_TESTNET_CHAIN_ID}:${HEDERA_TESTNET_ERC8004_REGISTRY}`,
+          },
+        ]
+      : [],
+    ensName: config.ensName,
+    hederaAccountId: config.agentAccountId,
+    hcs14Uaid: config.holUaid,
+    supportedTrust: ["reputation"],
+  };
+}
 
 export function buildDirectories(config: AgentConfig) {
   const base = config.publicBaseUrl;
@@ -82,6 +113,8 @@ export function buildAgentCard(config: AgentConfig, basePriceAtomic: string) {
     },
     directories: buildDirectories(config),
     hcs14Uaid: config.holUaid ?? null,
+    erc8004AgentId: config.erc8004AgentId ?? null,
+    ensName: config.ensName ?? null,
     hedera: {
       network: config.network,
       accountId: config.agentAccountId ?? null,

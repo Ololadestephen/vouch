@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseConfig } from "./config.js";
-import { buildAgentCard, buildDirectories } from "./discovery.js";
+import { buildAgentCard, buildDirectories, buildErc8004Registration } from "./discovery.js";
 import { InsufficientSourcesError } from "./quorum/engine.js";
 import type { AnswerHcsEnvelope } from "./receipts/service.js";
 import { createEcdsaSigner, hashPayload } from "./signing/signer.js";
@@ -196,5 +196,40 @@ describe("directories", () => {
     const card = (await get(app, "/.well-known/agent.json")).body;
     expect(card.directories).toEqual(health.directories);
     expect(card.hcs14Uaid).toBeNull();
+  });
+});
+
+describe("ERC-8004 registration file", () => {
+  it("serves the registration with services and no registrations before minting", async () => {
+    const { app } = build();
+    const { status, body } = await get(app, "/.well-known/erc8004.json");
+    expect(status).toBe(200);
+    expect(body).toMatchObject({
+      type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+      name: "Vouch",
+      active: true,
+      x402Support: true,
+      hederaAccountId: "0.0.1001",
+      registrations: [],
+      supportedTrust: ["reputation"],
+    });
+    expect(body.services.map((s: { name: string }) => s.name)).toEqual(["A2A", "UCP", "web", "x402"]);
+    expect(body.services[0].endpoint).toBe("http://localhost:4021/.well-known/agent.json");
+  });
+
+  it("lists the on-chain registration, ENS name and UAID once configured", () => {
+    const file = buildErc8004Registration(
+      parseConfig({ ERC8004_AGENT_ID: "7", ENS_NAME: "vouch.eth", HOL_UAID: "uaid:aid:x" }),
+    );
+    expect(file).toMatchObject({
+      registrations: [{ agentId: 7, agentRegistry: "eip155:296:0x8004A818BFB912233c491871b3d84c89A494BD9e" }],
+      ensName: "vouch.eth",
+      hcs14Uaid: "uaid:aid:x",
+    });
+  });
+
+  it("exposes the ERC-8004 id and ENS name on /health", async () => {
+    const health = (await get(build().app, "/health")).body;
+    expect(health).toMatchObject({ erc8004AgentId: null, ensName: null });
   });
 });

@@ -3,7 +3,7 @@ import { cors } from "hono/cors";
 import { fetchTopicMessage, hashScanTopicUrl, mirrorTopicMessageUrl } from "./chains/hedera/client.js";
 import type { BooksService } from "./books/types.js";
 import type { AgentConfig } from "./config.js";
-import { buildAgentCard, buildDirectories, buildUcpManifest } from "./discovery.js";
+import { buildAgentCard, buildDirectories, buildErc8004Registration, buildUcpManifest } from "./discovery.js";
 import type { QuorumService } from "./quorum/service.js";
 import { type QuorumStatus, SUPPORTED_PAIRS } from "./quorum/types.js";
 import { createReceiptView } from "./receipt-view.js";
@@ -56,6 +56,8 @@ export function createAgentApp(options: AgentAppOptions): Hono {
       signalConfigured: { jev: Boolean(config.typesafeApiKey), nearai: Boolean(config.nearaiApiKey) },
       directories: buildDirectories(config),
       hcs14Uaid: config.holUaid ?? null,
+      erc8004AgentId: config.erc8004AgentId ?? null,
+      ensName: config.ensName ?? null,
       agentAccountId: config.agentAccountId ?? null,
       usdcTokenId: config.usdcTokenId,
       priceUsdcAtomic: config.priceUsdcAtomic,
@@ -68,6 +70,7 @@ export function createAgentApp(options: AgentAppOptions): Hono {
 
   app.get("/.well-known/agent.json", (c) => c.json(buildAgentCard(config, books.getCurrentBasePriceAtomic())));
   app.get("/.well-known/ucp", (c) => c.json(buildUcpManifest(config)));
+  app.get("/.well-known/erc8004.json", (c) => c.json(buildErc8004Registration(config)));
 
   registerAnswerRoutes(app, { config, x402Middleware, quorum, quoteQuorum, signal, receipts, books, view });
 

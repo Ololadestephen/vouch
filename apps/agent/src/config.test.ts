@@ -17,6 +17,8 @@ describe("parseConfig", () => {
       nearaiApiUrl: "https://cloud-api.near.ai/v1",
       nearaiModelA: "Qwen/Qwen3.8-27B",
       nearaiModelB: "z-ai/glm-5.3-flash",
+      sepoliaRpcUrl: "https://ethereum-sepolia-rpc.publicnode.com",
+      hederaJsonRpcUrl: "https://testnet.hashio.io/api",
       builderAccounts: [],
     });
     expect(config.agentAccountId).toBeUndefined();
