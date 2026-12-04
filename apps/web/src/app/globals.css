@@ -500,3 +500,76 @@ tr.outlier td {
   color: var(--muted);
   font-size: 12px;
 }
+
+.books-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.chart {
+  width: 100%;
+  height: auto;
+  margin-top: 8px;
+}
+
+.chart-label {
+  fill: var(--muted);
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend {
+  font-size: 12px;
+}
+
+td.good {
+  color: var(--accent);
+}
+
+td.bad {
+  color: var(--danger);
+}
+
+.type {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.type.revenue {
+  color: var(--accent);
+}
+
+.type.cost,
+.type.fee {
+  color: var(--muted);
+}
+
+.changes {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.changes li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.c-accent {
+  color: var(--accent);
+}
+
+.c-danger {
+  color: var(--danger);
+}
+
+.c-muted {
+  color: var(--muted);
+}

@@ -1,4 +1,7 @@
+import type { Books } from "./books-types";
 import type { ReceiptDetail } from "./receipt-types";
+
+export type { Books, BooksSummary } from "./books-types";
 
 export const AGENT_URL = (process.env.NEXT_PUBLIC_AGENT_URL ?? "https://usevouch.fly.dev").replace(/\/+$/, "");
 
@@ -11,28 +14,6 @@ export type Health = {
   paidInputsPaused: boolean;
   ensName: string | null;
   erc8004AgentId: string | null;
-};
-
-export type BooksSummary = {
-  outsideRevenueUsd: number;
-  builderRevenueUsd: number;
-  totalCostsUsd: number;
-  netOutsideProfitUsd: number;
-  paidCallsTotal: number;
-  outsideCallsCount: number;
-  builderCallsCount: number;
-  uniqueOutsidePayers: number;
-  agreementRate: number | null;
-  runwayDays: number | null;
-  currentBasePriceAtomic: string;
-  currentBasePriceUsdc: number;
-  currentDisputedPriceUsdc: number;
-};
-
-export type Books = {
-  seed: { txId: string; amountHbar: number; timestamp: string | null; hashScanTxUrl: string } | null;
-  summary: BooksSummary;
-  entries: { counterparty: string; isBuilder: boolean }[];
 };
 
 export type ReceiptRow = {
