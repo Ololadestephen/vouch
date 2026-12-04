@@ -63,7 +63,7 @@ Paid endpoints (x402, USDC on Hedera, settled through the Blocky402 facilitator)
 | `GET /v1/price?pair=HBAR-USDC` | Median price, per-source values, spread, `status: agreed \| disputed` | 3+ sources, at least 2 within the tolerance (default 0.5%) |
 | `GET /v1/signal?asset=HBAR` | News stance (`bullish \| bearish \| neutral`), headlines with source hashes, confidence | 3 headline feeds; 3 different models classify; 2 of 3 must agree |
 
-Free endpoints: `GET /v1/receipt/:id` (verify a past answer: signature, HCS sequence number, HashScan link), `GET /v1/books` (live P&L), `GET /.well-known/agent.json` (agent card).
+Free endpoints: `GET /v1/receipt/:id` (verify a past answer: signature, HCS sequence number, HashScan link), `GET /v1/books` (live P&L), `GET /.well-known/agent.json` (A2A agent card), `GET /.well-known/ucp` (Universal Commerce Protocol discovery profile).
 
 Every paid answer:
 1. Signed by the agent's ECDSA key, over the payload plus a timestamp.
@@ -73,38 +73,122 @@ Every paid answer:
 ## Money model (the books)
 
 - **Revenue**: x402 payments to the agent's own Hedera account, from outside buyers.
-- **Costs**: the agent pays for its own inputs on Hedera via x402 (at least one paid data or inference source bought from another Hedera x402 seller, e.g. Router402 or rentanllm), plus HCS fees. Free upstream sources (Pyth Hermes, the SaucerSwap pool through the mirror node, public price APIs, free OpenRouter models) keep the margin positive.
+- **Costs**: the agent pays for its own inputs on Hedera via x402 from a live third-party Hedera x402 seller — verified primary: `oracle7.lien.eth` (`GET https://oracle7-production.up.railway.app/quote/:pair`, `0.01 HBAR` per call via Blocky402 on `hedera:testnet`), verified secondary: Lien payment check (`GET https://check-api-production-03585984.up.railway.app/check?name=...`, `0.001 HBAR`) — plus HCS fees. (Router402's hosted gateway routes return 404 and RentAnLLM currently has 0 online sellers as of Dec 4.) Free upstream sources (Pyth Hermes, Coinbase Spot, Kraken Ticker, SaucerSwap API, CoinGecko, free OpenRouter models) keep the margin positive.
 - **Ledger**: every revenue and cost event is written to the HCS `ledger` topic and shown on `/books`, with HashScan links.
 - **Adaptive pricing**: price per call follows runway (balance divided by average daily cost). If runway is low, prices go up and the optional paid inputs pause. If runway is healthy, prices drop to win volume. Rules are public on `/agent`.
 - **Honesty**: wallets owned by the builder are labelled on `/books` and left out of the "outside revenue" number.
 
 ## Architecture
 
-- `apps/agent`: Node 22 + TypeScript service (Hono or Express). x402 middleware with the Blocky402 facilitator, quorum engine, signer, HCS writer, pricing loop, and a cost buyer (x402 client).
+- `apps/agent`: Node 22 + TypeScript service (Hono). x402 v2 middleware (`@x402/hono`, `@x402/core`, `@x402/hedera`, `@x402/extensions/bazaar`) with the Blocky402 facilitator, quorum engine, signer, HCS writer, pricing loop, and a cost buyer (`@x402/fetch`).
 - `apps/web`: Next.js app for the pages in DESIGN.md. It reads the agent API and the mirror node.
 - `packages/client`: a 3-line buyer SDK plus an MCP server, so other teams can plug in quickly.
-- Hedera: `@hiero-ledger/sdk` (not `@hashgraph/sdk`), Hedera Agent Kit v4 for HCS/HTS tools, `hedera:testnet` first.
-- Identity: ERC-8004 registration on Hedera (as shown in Jake Hall's Agentic Markets workshop), or HCS-14 if no registry is deployed. ENSv2 name on Sepolia with ENSIP-25 (registry link), ENSIP-26 (agent endpoint records) and ENSIP-31 (pay in USDC on Hedera) text records.
-- Tachi (stretch): `contracts/tachi`, a Solidity `VouchBilling` contract on Tachi Bitcoin Signet (buyer allowance with a daily cap, a pay-per-call charge in a test ERC-20, and a receipt hash per answer), plus a Tachi payment adapter in `apps/agent` for `GET /v1/price?pair=BTC-USD` and `GET /v1/risk?asset=BTC`, which use the same quorum engine. Tachi income is test tokens and gets its own section of the books. It is never mixed into the Hedera numbers judged for Most Profitable.
+- Hedera: `@hiero-ledger/sdk` (not `@hashgraph/sdk`), Hedera Agent Kit v4 (`@hashgraph/hedera-agent-kit` + `@hashgraph/hedera-agent-kit/plugins`), `hedera:testnet` first.
+- Identity: ERC-8004 registration on Hedera testnet (`0x8004A818BFB912233c491871b3d84c89A494BD9e` / contract `0.0.7919997`), with HCS-14 UAID via HOL Registry Broker (required if running on Hedera mainnet, where ERC-8004 is not yet deployed). ENSv2 name on Sepolia (`PermissionedResolver`) with ENSIP-25 (`agent-registration[<erc7930>][<agentId>]` text record), ENSIP-26 (`agent-context` and `agent-endpoint[mcp|a2a|web]` text records), and ENSIP-31 (`payment-preference` ENSIP-24 binary `data` record, not a text record).
+- Tachi (stretch): `contracts/tachi`, a Solidity `VouchBilling` contract plus a deployed test ERC-20 (`tUSDC`) compiled with `evmVersion: "cancun"` on Tachi Bitcoin Signet (`https://rpc-signet.tachibtc.com`, chain ID `1413695561` / `0x54434849`), using `@tachibtc/tachi-sdk-ts`. No x402 facilitator exists on Tachi, so Vouch returns HTTP 402 and verifies `CallPaid` logs directly via `getEvmReceipt`/`getEvmLogs`. Tachi income is test tokens and gets its own section of the books, never mixed into the Hedera numbers judged for Most Profitable.
 - Storage: SQLite for the cache and receipts index. HCS is the source of truth.
 
-## Milestones and gates (Dec 4 to 10, solo)
+## M0 Verification Findings (Verified Dec 4, 2026)
+
+### 1. Submission deadline and prize rules
+- **Confirmed hard submission deadline**: **Sunday, December 6, 2026 at 12:00 pm EST** (confirmed across `ethglobal.com/events/agenticmarkets/info/details`, `/info/start`, and public event schedules; late submissions are not accepted). Hacking runs Dec 3, 12:00 pm EST to Dec 6, 12:00 pm EST. **Dec 7–10 is judging and closing** (live finalist judging Dec 7, 12:00 pm EST; closing Dec 10, 12:00 pm EST). *Action for Stephen: confirm the Hacker Dashboard countdown matches Sun Dec 6, 12:00 pm EST.*
+- **Demo video**: ETHGlobal general rule requires **2–4 minutes**; Hedera prize requires **≤ 5 minutes**. Target **3 minutes** to satisfy both.
+- **Hedera Most Profitable Agent ($7,000: $4k / $2k / $1k)** (plus Smartest DeFi $7k if stretch): agent's own Hedera account must both earn and spend; revenue/cost ledger viewable on HashScan; revenue from non-builder counterparties; **public** GitHub repo with README (setup, architecture, economic model); ≤ 5 min demo video. Extra points: mainnet real revenue, earning from other teams' agents, HCS ledger, UCP or directory discoverability, ERC-8004 or HCS-14 identity.
+- **ENS Best Integration of AI Agents with ENSv2 ($5,000: $2k / $1.5k / $1k / $500)**: ENSv2 name registered on Sepolia or Mainnet (bonus points for Mainnet) and resolving; no hard-coded values; **working live demo URL is mandatory ("a video alone won't qualify")**. Enhanced Access Control (delegating record edit roles to the agent) and subnames are highlighted in the brief.
+- **Tachi Best Agentic App on Bitcoin ($1,750: $1k / $500 / $250)** (stretch): Solidity contract deployed on Tachi Bitcoin Signet + working E2E flow.
+
+### 2. Blocky402 testnet (and mainnet) x402 v2 flow
+- **Testnet facilitator (live verified)**: `https://api.testnet.blocky402.com` — open access, no API key (100 req/min per IP).
+  - `GET /supported` returns `x402Version: 2`, `scheme: "exact"`, `network: "hedera:testnet"`, `extra.feePayer: "0.0.7162784"`, `extensions: ["bazaar"]`. (Always read `feePayer` dynamically from `/supported`.)
+  - Supports HBAR (`0.0.0`, tinybars) and HTS tokens (`0.0.429274` testnet USDC, 6 decimals). Do **not** use the experimental `transferExecutor` method (unsupported by npm `@x402/hedera`).
+- **Mainnet facilitator (live verified)**: `https://api.blocky402.com` — `GET /supported` returns `hedera:mainnet`, `extra.feePayer: "0.0.10571514"`, `extensions: ["bazaar"]`. Note: `docs.hedera.com` lists open access while `blocky402.com/docs/authentication` documents `X-Api-Key: b402_...` for mainnet; verify `/verify` and `/settle` auth before any mainnet switch.
+- **Fallback testnet facilitator (live verified)**: `https://x402.org/facilitator` (`hedera:testnet`, `feePayer: "0.0.9185802"`, no API key).
+- **Packages (verified on npm)**: `@x402/core`, `@x402/hono`, `@x402/hedera@2.33.0`, `@x402/fetch@2.33.0`, `@x402/extensions@2.33.0`.
+- **Wire flow**: `402` + base64 `PAYMENT-REQUIRED` header → client signs Hedera `TransferTransaction` (facilitator as fee payer) via `ExactHederaScheme` and retries with `PAYMENT-SIGNATURE` → server calls `/verify` and `/settle` → returns data + `PAYMENT-RESPONSE` containing Hedera `transaction` ID.
+- **Client gotchas**: `@x402/hedera` requires `setSpendControls({ allowedAssets: [...] })` to pay in non-default assets like HBAR (`0.0.0`). Both payer and payee must associate HTS token `0.0.429274` before USDC settlement (`TokenAssociateTransaction` or `maxAutomaticTokenAssociations`).
+
+### 3. Hedera USDC token IDs and faucets
+- **Testnet USDC**: `0.0.429274` (verified on `testnet.mirrornode.hedera.com/api/v1/tokens/0.0.429274`: `USD Coin`, symbol `USDC`, `decimals: 6`, EVM long-zero address `0x0000000000000000000000000000000000068cda`).
+- **Mainnet USDC**: `0.0.456858` (verified on `mainnet.mirrornode.hedera.com/api/v1/tokens/0.0.456858`: `decimals: 6`, EVM long-zero address `0x000000000000000000000000000000000006f89a`).
+- **Faucets**: Testnet HBAR + ECDSA account via `https://portal.hedera.com/`; testnet USDC (`0.0.429274`) via `https://faucet.circle.com/` (select Hedera Testnet after associating `0.0.429274`). Verify Circle faucet availability at the start of M1; if throttled, support HBAR (`0.0.0`) alongside USDC.
+
+### 4. ERC-8004 registry on Hedera, HCS-14, and Hedera SDKs
+- **Hedera Testnet (EIP-155 chain ID `296`) — verified deployed live on Mirror Node**:
+  - `IdentityRegistry`: `0x8004A818BFB912233c491871b3d84c89A494BD9e` (Hedera contract `0.0.7919997`) — active today with 241+ agents; `register(string agentURI) returns (uint256 agentId)` (selector `0xf2c298be`) verified executing on-chain.
+  - `ReputationRegistry`: `0x8004B663056A597Dffe9eCcC1965A193B7388713` (Hedera contract `0.0.7919998`).
+  - Global identifier: `eip155:296:0x8004A818BFB912233c491871b3d84c89A494BD9e:<agentId>`.
+- **Hedera Mainnet (EIP-155 chain ID `295`)**: neither canonical ERC-8004 address (`0x8004A169...`, `0x8004A818...`) exists on Hedera mainnet mirror node. Use **HCS-14** Universal Agent ID (`uaid:aid:...` via `@hashgraphonline/standards-sdk` / HOL Registry Broker) on mainnet (and optionally alongside ERC-8004 on testnet).
+- **Hedera SDKs verified**: `@hiero-ledger/sdk@2.91.0`, `@hashgraph/hedera-agent-kit@4.2.0` (v4 moved to `@hashgraph` scope; import built-in plugins from `@hashgraph/hedera-agent-kit/plugins`), Hedera Skills (`github.com/hedera-dev/hedera-skills`), Scaffold HBAR (`npx scaffold-hbar@latest`).
+
+### 5. ENSv2 on Sepolia and ENSIP-25 / ENSIP-26 / ENSIP-31 formats
+- **Sepolia ENSv2 (chain ID `11155111`)**: ENS App `https://sepolia.app.ens.domains`, ENS Explorer `https://sepolia.explorer.ens.domains`. Universal Resolver proxy (`0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe`, built into `viem` and `@ensdomains/ensjs@5.4.0` — do not hardcode). Sepolia ENSv2 `ETHRegistrar`: `0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3`; `PermissionedResolverImpl`: `0x115eb53f0c60696633855f90b138178fb40b2b2c`.
+- **ENSv2 write model**: Per-account `PermissionedResolver` setters take **DNS-encoded names** (`toHex(packetToBytes(normalize(name)))`), not namehashes: `setText(bytes,string,string)` (`0xc7279f88`), `setData(bytes,string,bytes)` (`0xeb4b73bb`), `setAddress(bytes,uint256,bytes)` (`0xb4436dde`). Enhanced Access Control (EAC) allows delegating `ROLE_SET_TEXT` / `ROLE_SET_DATA` to Vouch's agent address.
+- **ENSIP-25 (AI Agent Registry Verification — ENSIP-5 text record)**:
+  - Format: `agent-registration[<erc7930-registry>][<agentId>]` → value `"1"`.
+  - Hedera Testnet ERC-8004 key (`0x0001` v1 + `0000` eip155 + `02` len + `0128` chain 296 + `14` len 20 + registry):
+    `agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][<agentId>]`
+- **ENSIP-26 (Agent Text Records — ENSIP-5 text records)**:
+  - `agent-context` (Markdown/JSON agent summary pointing to ENSIP-25 & endpoints)
+  - `agent-endpoint[mcp]`, `agent-endpoint[a2a]`, `agent-endpoint[web]` (valid HTTPS URLs)
+- **ENSIP-31 (Payment Preferences — ENSIP-24 `data` record, NOT a text record)**:
+  - Stored with `setData(dnsName, "payment-preference", bytes)` and read via ENSIP-24 `data(node, "payment-preference")` (selector `0xecbfada3`) through Universal Resolver `resolve(bytes,bytes)`.
+  - Value = concatenated ERC-7930 Interoperable Addresses (`E1 || E2 || ...`):
+    - Hedera Testnet USDC (`0.0.429274`, chain 296): `0x00010000020128140000000000000000000000000000000000068cda`
+    - Hedera Testnet native HBAR (chain 296 Chain Identifier): `0x0001000002012800`
+    - Hedera Mainnet USDC (`0.0.456858`, chain 295): `0x0001000002012714000000000000000000000000000000000006f89a`
+    - Combined testnet bytes (USDC + HBAR): `0x00010000020128140000000000000000000000000000000000068cda0001000002012800`
+
+### 6. Paid Hedera x402 sellers and free upstream sources (live probed Dec 4)
+- **Live paid Hedera testnet x402 sellers (Blocky402 `hedera:testnet`, standard `@x402/hedera`)**:
+  - **`oracle7.lien.eth`** (primary cost input): `GET https://oracle7-production.up.railway.app/quote/:pair` (`HBAR-USD`, `BTC-USD`, `ETH-USD`, `SOL-USD`, `USDC-USD`), verified HTTP `402` live, `1000000` tinybars (`0.01 HBAR`, `asset: 0.0.0`, `payTo: 0.0.11716440`). Returns live price + 1h change + 1h annualized volatility.
+  - **Lien payment check** (backup cost input): `GET https://check-api-production-03585984.up.railway.app/check?name=<ens>`, verified HTTP `402` live, `100000` tinybars (`0.001 HBAR`, `asset: 0.0.0`, `payTo: 0.0.11716421`).
+- **Live paid Hedera mainnet x402 seller (if mainnet stretch)**: Agent Weather (`https://api.agentweather.io/v1/util/id-mint`, `payTo: 0.0.10963430`, USDC `0.0.456858` or HBAR `0.0.0` via Blocky402 mainnet).
+- **Probed & unavailable**: `x402router-gateway.vercel.app` (`/v1/*` and `/api/*` return 404); `gw.rentanllm.xyz` (responds on `hedera:testnet` USDC `0.0.429274`, but `sellers_online: 0`); `bazaar-shop.haw.blockydevs.dev/api/fortune` (requires unsupported experimental `transferExecutor`).
+- **Live verified free price sources (no API key)**:
+  - Pyth Hermes (`https://hermes.pyth.network/v2/updates/price/latest`): `HBAR/USD` (`3728e591097635310e6341af53db8b7ee42da9b3a8d918f9463ce9cca886dfbd`), `BTC/USD` (`e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43`).
+  - Coinbase Spot (`https://api.coinbase.com/v2/prices/HBAR-USD/spot`), Kraken Ticker (`https://api.kraken.com/0/public/Ticker?pair=HBARUSD`), SaucerSwap API (`https://api.saucerswap.finance/tokens/0.0.1456986`), CoinGecko (`https://api.coingecko.com/api/v3/simple/price`).
+
+### 7. UCP and Hedera agent directories
+- **UCP (Universal Commerce Protocol)**: Open standard (Google & Shopify; Hedera reference at `github.com/hedera-dev/tutorial-ucp-hedera`, co-authored by Jake Hall). Publish `GET /.well-known/ucp` JSON containing `ucp.version` (`"2026-08-25"`), `ucp.services` (REST/MCP/A2A endpoints), `ucp.capabilities`, and `ucp.payment_handlers` (x402 on Hedera).
+- **Directories where Vouch will list**:
+  1. **Blocky402 x402 Bazaar** (`https://api.testnet.blocky402.com/discovery/resources`): automatic and free — attach `@x402/extensions/bazaar` discovery metadata to `PAYMENT-REQUIRED` and settle one call.
+  2. **Hashgraph Online (HOL) Registry Broker** (`https://hol.org/registry`, API `https://hol.org/registry/api/v1`, `@hashgraphonline/standards-sdk`): canonical Hedera directory with HCS-14 UAIDs, A2A/MCP/x402 metadata; complimentary free tier for base registration with Hedera ledger auth.
+  3. **AgentBazaar** (`https://agentbazaar.app/`, live Hedera testnet marketplace with 493 agents): open API registration (`POST /api/v1/agents/register`).
+  4. **ERC-8004 IdentityRegistry** on Hedera testnet (`0.0.7919997`).
+
+### 8. Tachi Bitcoin Signet (stretch lane)
+- **Signet RPC & Chain ID**: Daemon RPC `https://rpc-signet.tachibtc.com` (verified live: `{"status":"ok","validators":1}`); EVM Chain ID **`1413695561`** (`0x54434849` / SatVM `"TCHI"`). Uses `tachi_*` daemon endpoints (`POST /tachi_evmCall`, `GET /tachi_evmReceipt`, `GET /tachi_evmLogs`, `sendEvmTx`) via `@tachibtc/tachi-sdk-ts`, not standard `eth_sendRawTransaction` JSON-RPC.
+- **EVM rules**: **Cancun** (`evmVersion: "cancun"` mandatory; Solidity ≥ 0.8.30 defaults to Prague and fails on Tachi); max `1,000,000` gas/tx; gas paid in sats from VTXOs (`min gasPrice = 1` millisat/gas = 1 sat per 1,000 gas).
+- **Faucet & Wallet**: `https://faucet.tachibtc.com/signet` + Taurus Vault (`https://vault.tachibtc.com/`). VTXOs belong to the secp256k1 x-only pubkey (`tb1p...` tweaked key); `msg.sender` is `evmAddressFromPubKey(pubKey)`. Explorer: `https://signet.tachibtcscan.com/`; IDE: `https://remix.tachibtc.com/`.
+- **Test ERC-20**: No canonical pre-deployed USDC on Signet — per `docs.tachibtc.com/evm` Step 6, deploy our own test ERC-20 (`tUSDC`, 6 decimals) alongside `VouchBilling`.
+- **x402 settlement**: No hosted x402 facilitator exists on Tachi. Vouch returns HTTP `402` with a challenge ref; buyer executes `VouchBilling` on Signet (enforcing daily cap, transferring `tUSDC`, recording receipt hash, emitting `CallPaid`); Vouch verifies the receipt/event directly via `TachiClient.getEvmReceipt()` / `getEvmLogs()`.
+- **Packages & MCP**: `@tachibtc/tachi-sdk-ts@0.3.0` (RPC + EVM + BIP-340 Schnorr via `@noble/curves`), `@tachibtc/tachi-mcp-server@0.10.0` (read-only local MCP), `@tachibtc/taurus-vault-core@0.3.5`, `@tachibtc/taurus-wallet-aggregator@0.4.5`. Hosted MCP at `https://mcp-signet.tachibtc.com/mcp` (Streamable HTTP; bearer token requires operator approval + Taurus Vault approval for writes).
+- **Docs & community**: `https://docs.tachibtc.com/evm`, Telegram `https://t.me/+hyoDQk1mUxxjMTgy`, walkthrough `https://youtu.be/blezTb-Ilm0`.
+
+### 9. Local environment notes
+- Node `v22.22.2` is installed via nvm (`~/.nvm/versions/node/v22.22.2`; default shell is `v25.7.0`); `pnpm` will be enabled in M1 via `corepack` (or global install).
+- `desloppify`: npm package `desloppify@1.0.2` (published Apr 2026) will be added as a devDependency with `pnpm desloppify` in M1 per AGENTS.md; local Python `desloppify 1.0` CLI is also installed at `~/.local/bin/desloppify`.
+- Foundry (`forge`) and GitHub CLI (`gh`) are installed; repo remains **local and private** until Stephen approves publication at M9.
+
+## Milestones and gates (Compressed for confirmed Sun Dec 6, 12:00 pm EST deadline)
+
+Because the confirmed submission deadline is **Sun Dec 6, 12:00 pm EST** (not Dec 10 — Dec 7–10 is judging), milestones are compressed to 48 hours and follow the contingency rule (lean M4, focused M7, Tachi strictly conditional on M1–M7 passing by Sat night Dec 5).
 
 | # | When | Deliverable | Gate (must be true before the next milestone starts) |
 |---|---|---|---|
-| M0 | Dec 4 | **Plan agent**: confirm the submission deadline on the hacker dashboard (the info page said Sun Dec 6, 12:00 pm EST, but the event runs Dec 3 to 10), the Blocky402 testnet flow, the testnet USDC token id, the ERC-8004 registry on Hedera, the ENSIP-25/26/31 key formats, which paid Hedera x402 sellers exist, and what UCP is and which agent directories on Hedera Vouch can list in. For Tachi: the Signet RPC and chain id, the faucet, which test ERC-20 to charge in, whether an x402 facilitator exists on Tachi or Vouch settles payments itself, the Tachi npm packages and MCP, and the rest of the prize rules (Tachi docs, workshop video, Telegram). Ask Stephen early whether to fund a small mainnet run (an extra-points item). Write the findings into PLAN.md. | Stephen approves the plan. |
-| M1 | Dec 4 | Monorepo with AGENTS.md and desloppify set up and committed, agent account, HCS `answers` and `ledger` topics, one paid `/v1/price` returning a stub behind x402 | A real testnet x402 payment settles and shows on HashScan. |
-| M2 | Dec 5 | Quorum price engine (3+ sources), signing, receipts, `/v1/receipt/:id` | Tests pass, including the disputed case. A receipt verifies against HCS. |
-| M3 | Dec 5 | Cost side: the agent buys at least one input over x402; ledger events; `/v1/books`; adaptive pricing loop | The ledger shows both revenue and cost transactions on HashScan. |
-| T1 (stretch) | Dec 6 | **Tachi lane**, started only once the M1–M3 gates pass on time: deploy `VouchBilling` on Tachi Signet, add the Tachi payment adapter, BTC price and risk endpoints, and a small buyer agent script for the E2E flow. | A buyer agent's 402 → pay → answer flow works on Signet, its charge and receipt show on the Signet explorer, and the daily cap rejects an over-limit call. If T1 is not done by end of Dec 7, drop it and submit with 2 partner prizes. |
-| M4 | Dec 6 | `/v1/signal` (3 feeds, 3 models, 2-of-3 vote) | Tests pass. Each answer has source hashes. |
-| M5 | Dec 6 | Buyer SDK, MCP server, agent card, docs page, plus a listing in UCP or an agent directory so other agents can find Vouch. Outreach to Smartest DeFi teams in the ETHGlobal and Hedera Discords starts the same day. | An outside wallet can buy a call by following the docs alone. Vouch shows up in the directory. |
-| M6 | Dec 7 | Identity: ERC-8004 (or HCS-14) plus the ENS name and text records | The ENS name resolves on Sepolia and its records point to the live endpoint. |
-| M7 | Dec 7–8 | Web app per DESIGN.md | Every number on screen links to a HashScan or HCS proof. |
-| M8 | Dec 8–9 | Hardening, desloppify pass, README (setup, architecture, economic model), demo video under 4 minutes (hard limit 5) that shows Vouch both earning and spending | Clean repo, all tests green, README complete. |
-| M9 | by the confirmed deadline | Submission: Hedera + ENS, plus Tachi if T1 passed | Stephen approves the submission. The repo **must be public** to qualify, so making it public, plus any deploy or mainnet move, happens at this gate once he approves. |
+| M0 | Fri Dec 4 (done) | **Plan agent**: verified deadline, Blocky402 v2 flow, testnet USDC `0.0.429274`, Hedera ERC-8004 `0.0.7919997`, ENSIP-25/26/31 formats, live paid x402 sellers (`oracle7.lien.eth`), UCP & directories, and Tachi Signet details. Committed into `PLAN.md`. | Stephen approves the compressed plan, confirms Testnet vs Mainnet budget, and provides/funds test wallets. |
+| M1 | Fri Dec 4 | Monorepo (`apps/agent`, `apps/web`, `packages/client`) on Node 22 + pnpm + vitest + desloppify, agent ECDSA account associated with USDC `0.0.429274`, HCS `answers` and `ledger` topics, one paid `/v1/price` behind Blocky402 x402 v2 with `bazaar` discovery metadata | A real testnet x402 payment settles and shows on HashScan; desloppify clean. |
+| M2 | Fri Dec 4 | Quorum price engine (Pyth Hermes + Coinbase + Kraken + SaucerSwap; 3+ sources, 0.5% tolerance, median + outlier flagging), ECDSA signing, SQLite index + HCS `answers` topic receipts, `GET /v1/receipt/:id` | Unit tests pass (including disputed case & pricing); a receipt verifies against HCS. |
+| M3 | Fri Dec 4 | Cost side: agent buys live `oracle7.lien.eth` data over x402 on Hedera testnet (with HBAR spend controls); HCS `ledger` events; `GET /v1/books` (separating `BUILDER_ACCOUNTS` from outside revenue); adaptive pricing loop | Ledger shows both revenue and cost transactions on HashScan; ledger math tests pass. |
+| M4 | Sat Dec 5 (AM) | Lean `GET /v1/signal?asset=HBAR` (3 RSS/public headline feeds, 3 free OpenRouter models or deterministic fallback + 2-of-3 quorum vote, source hashes). *Cut or defer to post-M6 if behind schedule.* | Tests pass. Each answer has source hashes and HCS receipt. |
+| M5 | Sat Dec 5 (AM–midday) | `packages/client` 3-line buyer SDK + MCP server, `/.well-known/agent.json`, `/.well-known/ucp`, listings in Blocky402 Bazaar + HOL Registry Broker (HCS-14) + AgentBazaar. Outreach to Smartest DeFi teams in ETHGlobal & Hedera Discords starts immediately. | An outside wallet can buy a call by following the docs alone. Vouch shows up in at least one live directory. |
+| M6 | Sat Dec 5 (PM) | Identity: ERC-8004 registration on Hedera testnet (`0.0.7919997`), plus ENSv2 name on Sepolia with ENSIP-25 (`agent-registration`), ENSIP-26 (`agent-context`, `agent-endpoint[*]`), ENSIP-31 (ENSIP-24 `payment-preference`), and EAC role delegation. | ENS name resolves on Sepolia via Universal Resolver and points to the Vouch endpoint + ERC-8004 ID. |
+| M7 | Sat Dec 5 (PM–evening) | Focused Next.js web app per DESIGN.md (prioritize demo-critical screens: `/` Overview KPIs + live feed + Try It, `/receipts/:id` browser Verify flow, `/books` P&L chart + HashScan table, plus concise `/receipts`, `/docs`, `/agent`). | Every number on screen is real and links to a HashScan, HCS, or ENS proof. |
+| T1 (stretch) | Sat night Dec 5 (only if M1–M7 green) | **Tachi lane**: deploy `tUSDC` + `VouchBilling` (daily cap, pay-per-call charge, receipt hash) on Tachi Signet via `@tachibtc/tachi-sdk-ts` (Cancun EVM), add Tachi payment adapter, BTC price/risk endpoints, buyer script, and `/books#tachi` section. | Buyer 402 → pay → answer flow works on Signet, charge & receipt show on `signet.tachibtcscan.com`, daily cap rejects over-limit call. **Hard cutoff: Sun Dec 6, 06:00 am EST — if not green, drop Tachi and submit Hedera + ENS.** |
+| M8 | Sun Dec 6 (06:00–10:00 am EST) | Hardening, final desloppify pass, complete README (setup, architecture, economic model, honest AI disclosure), record 3-minute demo video (limit: 2–4 min ETHGlobal / ≤ 5 min Hedera) showing earning and spending. | Clean repo, all unit + testnet integration tests green, README complete, demo video recorded. |
+| M9 | Sun Dec 6 (10:00–11:30 am EST, before 12:00 pm EST hard deadline) | Deployment (required by ENS: working live demo URL), optional mainnet smoke run (only if Stephen approved), flip GitHub repo to **public** (required by Hedera), submit to ETHGlobal (Hedera + ENS, plus Tachi if T1 passed). | Stephen explicitly approves deployment, public repo flip, and final submission. |
 
-Stretch, in order: mainnet with real revenue (an extra-points item, only with Stephen's approval), Smartest DeFi trader that buys from Vouch, more pairs.
+Stretch, in order (only if ahead of schedule): Tachi Signet lane (T1), mainnet Hedera revenue run (only with Stephen's approval), Smartest DeFi trader that buys from Vouch, more pairs.
 
 ## Demo script (3 minutes)
 
@@ -119,7 +203,8 @@ Stretch, in order: mainnet with real revenue (an extra-points item, only with St
 
 ## Risks
 
-- **Outside buyers are the hardest part.** Start outreach at M5, make integration take 3 lines, and keep calls cheap.
-- **Deadline ambiguity.** M0 confirms it. If it really is Dec 6, cut M4 and M7 to the essentials.
-- **A second chain costs time.** Tachi waits until the Hedera core works, shares the quorum engine, and is cut at the end of Dec 7 if it isn't finished.
-- **No budget for paid model credits.** Use free models upstream. The one paid input is bought over x402 on Hedera with testnet USDC from the faucet.
+- **Tight 48-hour deadline (Sun Dec 6, 12:00 pm EST).** Confirmed Dec 7–10 is judging. Mitigation: build Hedera core (M1–M3) today, ship SDK/identity/web (M5–M7) Saturday, keep M4 lean, and enforce a strict cut on Tachi (T1) if M1–M7 aren't done by Saturday evening.
+- **Outside buyers are the hardest part.** Start outreach at M5 (Saturday midday), make integration take 3 lines, list in Blocky402 Bazaar + HOL + AgentBazaar, and keep calls cheap.
+- **Third-party x402 seller uptime.** Router402's API routes are 404 and RentAnLLM currently has 0 online sellers. Mitigation: use live `oracle7.lien.eth` (`0.01 HBAR`) as primary paid input and Lien payment check (`0.001 HBAR`) as fallback, both verified returning HTTP 402 via Blocky402.
+- **ENS live demo requirement.** ENS disqualifies video-only submissions, so M9 must include a live deployed URL (requiring Stephen's approval before deploy).
+- **No budget for paid model credits.** Use free OpenRouter models upstream for `/v1/signal`. The paid x402 inputs use testnet HBAR/USDC from faucets.
