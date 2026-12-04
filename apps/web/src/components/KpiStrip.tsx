@@ -11,6 +11,12 @@ function Kpi({ label, value, tone, note, hero }: { label: string; value: string;
   );
 }
 
+function topUpNote(count: number | null): string {
+  if (count === null) return "Seed deposit verified.";
+  if (count === 0) return "No top-ups since (verified on Mirror Node).";
+  return `${count} top-up${count === 1 ? "" : "s"} since seed.`;
+}
+
 export function KpiStrip({ books }: { books: Books }) {
   const { summary, seed } = books;
   const runway = summary.runwayDays;
@@ -42,7 +48,7 @@ export function KpiStrip({ books }: { books: Books }) {
       {seed ? (
         <p className="muted">
           <a href={seed.hashScanTxUrl}>
-            Seeded once{seed.timestamp ? ` on ${formatDate(seed.timestamp)}` : ""} ({seed.amountHbar} HBAR). No top-ups since.
+            Seeded once{seed.timestamp ? ` on ${formatDate(seed.timestamp)}` : ""} ({seed.amountHbar} HBAR). {topUpNote(seed.topUpsSinceSeed)}
           </a>
         </p>
       ) : null}

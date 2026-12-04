@@ -76,7 +76,7 @@ export type LedgerEntry = {
 };
 
 export type Books = {
-  seed: { txId: string; amountHbar: number; timestamp: string | null; hashScanTxUrl: string } | null;
+  seed: { txId: string; amountHbar: number; timestamp: string | null; hashScanTxUrl: string; topUpsSinceSeed: number | null } | null;
   summary: BooksSummary;
   marginPerSale: MarginRow[];
   cumulativeSeries: SeriesPoint[];

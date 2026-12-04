@@ -9,8 +9,11 @@ export function createBalanceReader(input: {
   readAccount: () => Promise<{ usdc: number; hbar: number }>;
   receipts: ReceiptsStore;
   freeSources: SourceFetcher;
+  countTopUpsSinceSeed?: () => Promise<number | null>;
 }): BalanceReader {
   return {
+    countTopUpsSinceSeed: input.countTopUpsSinceSeed,
+
     async readBalances() {
       const { usdc, hbar } = await input.readAccount();
       return { balanceUsdc: usdc, balanceHbar: hbar };

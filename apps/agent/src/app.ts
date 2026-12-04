@@ -73,6 +73,11 @@ export function createAgentApp(options: AgentAppOptions): Hono {
 
   app.get("/.well-known/agent.json", (c) => c.json(buildAgentCard(config, books.getCurrentBasePriceAtomic())));
   app.get("/.well-known/ucp", (c) => c.json(buildUcpManifest(config)));
+  app.notFound((c) => c.json({ error: "not found" }, 404));
+  app.onError((error, c) => {
+    console.error("unhandled error:", error instanceof Error ? error.message : String(error));
+    return c.json({ error: "internal server error" }, 500);
+  });
   app.get("/v1/identity", async (c) => c.json(await identity.get()));
   app.get("/.well-known/erc8004.json", (c) => c.json(buildErc8004Registration(config)));
 

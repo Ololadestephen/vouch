@@ -9,6 +9,7 @@ import type { ClassifierCostEvent } from "../signal/classifiers/types.js";
 export type BalanceReader = {
   readBalances(): Promise<{ balanceUsdc: number; balanceHbar: number }>;
   getHbarPriceUsd(): Promise<number>;
+  countTopUpsSinceSeed?: () => Promise<number | null>;
 };
 
 export type ExplorerLinks = {
@@ -56,7 +57,7 @@ export type BooksResponse = {
     amountUsdAtCheck: number;
     timestamp: string | null;
     hashScanTxUrl: string;
-    topUpsSinceSeed: number;
+    topUpsSinceSeed: number | null;
   } | null;
   summary: Omit<BooksMetrics, "marginPerSale" | "cumulativeSeries"> & {
     paidCallsTotal: number;

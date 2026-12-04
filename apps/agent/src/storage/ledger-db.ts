@@ -55,6 +55,8 @@ CREATE TABLE IF NOT EXISTS ledger_events (
   hcs_sequence_number INTEGER,
   hcs_transaction_id TEXT
 );
+CREATE INDEX IF NOT EXISTS idx_ledger_unbatched ON ledger_events(hcs_sequence_number);
+CREATE INDEX IF NOT EXISTS idx_ledger_receipt ON ledger_events(receipt_id);
 CREATE TABLE IF NOT EXISTS price_changes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   previous_price_atomic TEXT NOT NULL,

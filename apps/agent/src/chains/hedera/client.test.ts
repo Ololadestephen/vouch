@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  countPostSeedTopUps,
   fetchAccountBalances,
   hashScanAccountUrl,
   hashScanTopicUrl,
@@ -79,5 +80,48 @@ describe("mirror node helpers", () => {
     expect((await fetchAccountBalances("http://m", "0.0.1", "0.0.429274")).usdcAtomic).toBe(0);
     globalThis.fetch = (async () => new Response("{}", { status: 404 })) as typeof fetch;
     await expect(fetchAccountBalances("http://m", "0.0.1", "0.0.429274")).rejects.toThrow(/not found/);
+  });
+
+  describe("countPostSeedTopUps", () => {
+    const SEED_ISO = "2026-12-04T09:36:51.849Z";
+    const SEED_ID = "0.0.2-1796377005-271750865";
+    const tx = (id: string, consensus: string, amount: number, result = "SUCCESS") => ({
+      transaction_id: id,
+      consensus_timestamp: consensus,
+      result,
+      name: "CRYPTOTRANSFER",
+      transfers: [
+        { account: "0.0.9", amount },
+        { account: "0.0.3", amount: -amount },
+      ],
+    });
+    const serve = (transactions: unknown[]) => {
+      const urls: string[] = [];
+      globalThis.fetch = (async (input: RequestInfo | URL) => {
+        urls.push(String(input));
+        return new Response(JSON.stringify({ transactions }));
+      }) as typeof fetch;
+      return urls;
+    };
+
+    it("counts zero when only the seed deposit exists", async () => {
+      const urls = serve([tx(SEED_ID, "1796377011.100000000", 2_000_000_000)]);
+      expect(await countPostSeedTopUps("http://m", "0.0.9", SEED_ISO, "0.0.2@1796377005.271750865")).toBe(0);
+      expect(urls[0]).toContain("account.id=0.0.9&timestamp=gte:1796377010&transactiontype=CRYPTOTRANSFER");
+    });
+
+    it("counts a real post-seed top-up", async () => {
+      serve([tx(SEED_ID, "1796377011.100000000", 2_000_000_000), tx("0.0.5-1796400000-000000001", "1796400005.000000000", 1_000_000_000)]);
+      expect(await countPostSeedTopUps("http://m", "0.0.9", SEED_ISO, SEED_ID)).toBe(1);
+    });
+
+    it("ignores sub-HBAR refunds, failed transfers and debits", async () => {
+      serve([
+        tx("0.0.5-1796400000-000000002", "1796400005.000000000", 5_000_000),
+        tx("0.0.5-1796400000-000000003", "1796400006.000000000", 1_000_000_000, "INSUFFICIENT_PAYER_BALANCE"),
+        tx("0.0.5-1796400000-000000004", "1796400007.000000000", -1_000_000_000),
+      ]);
+      expect(await countPostSeedTopUps("http://m", "0.0.9", SEED_ISO, SEED_ID)).toBe(0);
+    });
   });
 });

@@ -2,6 +2,7 @@ import { createBalanceReader } from "../books/balance-reader.js";
 import { createBooksService } from "../books/service.js";
 import type { BooksService } from "../books/types.js";
 import {
+  countPostSeedTopUps,
   fetchAccountBalances,
   hashScanTopicUrl,
   hashScanTxUrl,
@@ -38,6 +39,9 @@ export function createHederaBooks(input: {
     readAccount: () => fetchAccountBalances(config.mirrorUrl, agentAccountId, config.usdcTokenId),
     receipts,
     freeSources: fetchPriceSources,
+    countTopUpsSinceSeed: config.seedTimestamp
+      ? () => countPostSeedTopUps(config.mirrorUrl, agentAccountId, config.seedTimestamp ?? "", config.seedTxId)
+      : undefined,
   });
   const books = createBooksService({
     ledger,

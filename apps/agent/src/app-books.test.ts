@@ -66,7 +66,7 @@ describe("books and adaptive pricing", () => {
     const { body: answer } = await get(app, "/v1/price");
     const { status, body } = await get(app, "/v1/books");
     expect(status).toBe(200);
-    expect(body.seed).toMatchObject({ txId: "0.0.2-1796377005-271750865", amountHbar: 20, topUpsSinceSeed: 0 });
+    expect(body.seed).toMatchObject({ txId: "0.0.2-1796377005-271750865", amountHbar: 20, topUpsSinceSeed: null });
     expect(body.summary).toMatchObject({
       paidCallsTotal: 1,
       outsideCallsCount: 1,

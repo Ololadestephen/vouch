@@ -7,7 +7,7 @@ import type { BooksResponse, BooksServiceDeps } from "./types.js";
 
 export type BooksResponseInput = {
   deps: Pick<BooksServiceDeps, "network" | "agentAccountId" | "hcsLedgerTopicId" | "seed" | "explorer">;
-  snapshot: { balanceUsdc: number; balanceHbar: number; hbarPriceUsd: number };
+  snapshot: { balanceUsdc: number; balanceHbar: number; hbarPriceUsd: number; topUpsSinceSeed: number | null };
   metrics: BooksMetrics;
   events: LedgerEvent[];
   receipts: StoredReceipt[];
@@ -37,7 +37,7 @@ export function buildBooksResponse(input: BooksResponseInput): BooksResponse {
           amountUsdAtCheck: input.deps.seed.amountHbar * input.snapshot.hbarPriceUsd,
           timestamp: input.deps.seed.timestamp,
           hashScanTxUrl: input.deps.explorer.txUrl(input.deps.seed.txId),
-          topUpsSinceSeed: 0,
+          topUpsSinceSeed: input.snapshot.topUpsSinceSeed,
         }
       : null,
     summary: {

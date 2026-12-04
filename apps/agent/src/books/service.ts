@@ -25,7 +25,7 @@ const HCS_FEE_ATOMIC = "100";
 const HBAR_ASSET = "0.0.0";
 const RECENT_PRICE_CHANGES = 10;
 
-type Snapshot = { balanceUsdc: number; balanceHbar: number; hbarPriceUsd: number };
+type Snapshot = { balanceUsdc: number; balanceHbar: number; hbarPriceUsd: number; topUpsSinceSeed: number | null };
 
 export function createBooksService(deps: BooksServiceDeps): BooksService {
   const { ledger, batcher, explorer } = deps;
@@ -52,10 +52,19 @@ export function createBooksService(deps: BooksServiceDeps): BooksService {
     return deps.initialBasePriceAtomic;
   }
 
+  async function readTopUps(): Promise<number | null> {
+    if (!deps.seed || !deps.balances.countTopUpsSinceSeed) return null;
+    return deps.balances.countTopUpsSinceSeed().catch(() => null);
+  }
+
   async function readSnapshot(force: boolean): Promise<Snapshot> {
     if (!force && cached && now() - cached.at < BALANCE_CACHE_MS) return cached.snapshot;
-    const [balances, hbarPriceUsd] = await Promise.all([deps.balances.readBalances(), deps.balances.getHbarPriceUsd()]);
-    const snapshot = { ...balances, hbarPriceUsd };
+    const [balances, hbarPriceUsd, topUpsSinceSeed] = await Promise.all([
+      deps.balances.readBalances(),
+      deps.balances.getHbarPriceUsd(),
+      readTopUps(),
+    ]);
+    const snapshot = { ...balances, hbarPriceUsd, topUpsSinceSeed };
     cached = { at: now(), snapshot };
     return snapshot;
   }

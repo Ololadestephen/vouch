@@ -49,11 +49,16 @@ function setup(balances = { balanceUsdc: 10, balanceHbar: 100 }) {
     },
   });
   let balance = balances;
+  let topUps: number | null = 0;
   const books: BooksService = createBooksService({
     ledger,
     receipts,
     batcher,
-    balances: { readBalances: async () => balance, getHbarPriceUsd: async () => 0.048 },
+    balances: {
+      readBalances: async () => balance,
+      getHbarPriceUsd: async () => 0.048,
+      countTopUpsSinceSeed: async () => topUps,
+    },
     explorer: {
       txUrl: (id) => `https://hashscan.test/tx/${id}`,
       topicUrl: (id) => `https://hashscan.test/topic/${id}`,
@@ -67,7 +72,14 @@ function setup(balances = { balanceUsdc: 10, balanceHbar: 100 }) {
     seed: { txId: "0.0.2-1-1", amountHbar: 20, timestamp: "2026-12-04T09:36:51.849Z" },
     now: () => Date.parse("2026-12-04T13:00:00.000Z"),
   });
-  return { books, ledger, receipts, published, setBalance: (next: typeof balances) => (balance = next) };
+  return {
+    books,
+    ledger,
+    receipts,
+    published,
+    setBalance: (next: typeof balances) => (balance = next),
+    setTopUps: (next: number | null) => (topUps = next),
+  };
 }
 
 const sale = (books: BooksService, receiptId: string, buyer: string | null, priceAtomic = "5000") =>
@@ -124,6 +136,16 @@ describe("BooksService", () => {
     expect(summary.avgMarginPerSaleUsd).toBeCloseTo(0.00466);
     expect(summary.agreementRate).toBe(0.5);
     expect(summary.totalCostsUsd).toBeCloseTo(0.00048 + 2 * HCS_SUBMIT_FEE_USD);
+  });
+
+  it("reports the live Mirror Node top-up count, or null when it cannot be verified", async () => {
+    expect((await ctx.books.getBooks()).seed?.topUpsSinceSeed).toBe(0);
+    ctx.setTopUps(2);
+    await ctx.books.evaluatePricing();
+    expect((await ctx.books.getBooks()).seed?.topUpsSinceSeed).toBe(2);
+    ctx.setTopUps(null);
+    await ctx.books.evaluatePricing();
+    expect((await ctx.books.getBooks()).seed?.topUpsSinceSeed).toBeNull();
   });
 
   it("reports the seed, price policy and disputed price", async () => {

@@ -66,7 +66,35 @@ export type MirrorTransaction = {
   result: string;
   name: string;
   token_transfers?: { token_id: string; account: string; amount: number }[];
+  transfers?: { account: string; amount: number }[];
 };
+
+const TOP_UP_MIN_TINYBARS = 100_000_000;
+const TRANSACTION_PAGE_LIMIT = 100;
+
+export async function countPostSeedTopUps(
+  mirrorUrl: string,
+  accountId: string,
+  seedTimestampIso: string,
+  seedTxId?: string,
+): Promise<number> {
+  const seedEpochSec = Date.parse(seedTimestampIso) / 1000;
+  const fromSec = Math.floor(seedEpochSec) - 1;
+  const body = await mirrorGet<{ transactions?: MirrorTransaction[] }>(
+    mirrorUrl,
+    `/api/v1/transactions?account.id=${accountId}&timestamp=gte:${fromSec}&transactiontype=CRYPTOTRANSFER&limit=${TRANSACTION_PAGE_LIMIT}`,
+  );
+  if (!body?.transactions) return 0;
+  const seedId = seedTxId ? toMirrorTransactionId(seedTxId) : undefined;
+  const topUps = body.transactions.filter(
+    (transaction) =>
+      transaction.result === "SUCCESS" &&
+      transaction.transaction_id !== seedId &&
+      Number(transaction.consensus_timestamp) > seedEpochSec &&
+      (transaction.transfers ?? []).some((entry) => entry.account === accountId && entry.amount >= TOP_UP_MIN_TINYBARS),
+  );
+  return new Set(topUps.map((transaction) => transaction.transaction_id)).size;
+}
 
 export async function fetchTransaction(
   mirrorUrl: string,

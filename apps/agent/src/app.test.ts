@@ -279,3 +279,25 @@ describe("GET /v1/identity", () => {
     expect(lookups).toBe(1);
   });
 });
+
+describe("error boundaries", () => {
+  it("returns clean JSON for unknown routes", async () => {
+    const { status, body } = await get(build().app, "/nonexistent");
+    expect(status).toBe(404);
+    expect(body).toEqual({ error: "not found" });
+  });
+
+  it("returns a clean JSON 500 without leaking details when a route throws", async () => {
+    const { app } = build({
+      resolveEns: async () => {
+        throw new Error("secret-detail at /internal/path");
+      },
+    });
+    const response = await app.request("/v1/identity");
+    const text = await response.text();
+    expect(response.status).toBe(500);
+    expect(JSON.parse(text)).toEqual({ error: "internal server error" });
+    expect(text).not.toContain("secret-detail");
+    expect(text).not.toContain("/internal/path");
+  });
+});

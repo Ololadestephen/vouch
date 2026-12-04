@@ -52,7 +52,9 @@ const SCHEMA = `CREATE TABLE IF NOT EXISTS receipts (
   price_atomic TEXT,
   asset TEXT,
   created_at TEXT NOT NULL
-)`;
+);
+CREATE INDEX IF NOT EXISTS idx_receipts_created ON receipts(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_receipts_buyer ON receipts(buyer_account_id);`;
 
 function toReceipt(row: Row): StoredReceipt {
   const hcs: ReceiptHcs | null =
