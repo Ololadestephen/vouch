@@ -12,7 +12,8 @@
   "dependencies": {
     "next": "16.4.6",
     "react": "19.1.10",
-    "react-dom": "19.1.10"
+    "react-dom": "19.1.10",
+    "viem": "2.58.8"
   },
   "devDependencies": {
     "@types/react": "19.1.17",

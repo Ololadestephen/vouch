@@ -116,6 +116,11 @@ M6 (identity, Sepolia ENSv2 and Hedera ERC-8004):
 - ERC-8004 agent #248 on Hedera testnet (registry `0x8004A818BFB912233c491871b3d84c89A494BD9e`, `eip155:296`): registered in https://hashscan.io/testnet/transaction/0x993afb9a851b7fbaf0a7d2d74a4a2be732c5b0d2193ca38599acdfa7d2f919a5, `tokenURI` moved to https://usevouch.fly.dev/.well-known/erc8004.json with `setAgentURI` in https://hashscan.io/testnet/transaction/0xc2738aa5bc1cba43c06bdda922601939d4b7bd1156f923f6ced1d13d0272216d.
 - One call returns all of it live: https://usevouch.fly.dev/v1/identity (Hedera account, ERC-8004, HCS-14, the resolved ENS records and the directories).
 
+M7 (Bazaar listing for both endpoints on the public URL):
+
+- A paid `/v1/signal` call on https://usevouch.fly.dev (HBAR, `AGREED` neutral, Jev confidence 0.72, three of three votes) settled in https://hashscan.io/testnet/transaction/0.0.7162784-1796395210-976813408, with HCS `answers` sequence number 13 (https://hashscan.io/testnet/transaction/0.0.11726403-1796395215-001721183). Receipt `b2fdcc1f-5ee8-4343-b994-cdbc30782565`: https://usevouch.fly.dev/v1/receipt/b2fdcc1f-5ee8-4343-b994-cdbc30782565.
+- Blocky402 Bazaar now lists both `https://usevouch.fly.dev/v1/price` and `https://usevouch.fly.dev/v1/signal`: https://api.testnet.blocky402.com/discovery/resources
+
 ## AI use disclosure
 
 This project was built from scratch during the ETHGlobal Agentic Markets hackathon with the help of AI coding assistants, which wrote and reviewed much of the code under human direction. No code predates the event.
