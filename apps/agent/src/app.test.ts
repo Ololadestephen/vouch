@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { parseConfig } from "./config.js";
+import { buildAgentCard, buildDirectories } from "./discovery.js";
 import { InsufficientSourcesError } from "./quorum/engine.js";
 import type { AnswerHcsEnvelope } from "./receipts/service.js";
 import { createEcdsaSigner, hashPayload } from "./signing/signer.js";
@@ -168,5 +170,31 @@ describe("receipts", () => {
     expect((await get(app, "/v1/receipts?status=DISPUTED")).body.count).toBe(0);
     expect((await get(app, "/v1/receipts?endpoint=/v1/signal")).body.count).toBe(0);
     expect((await get(app, "/v1/receipts?status=BAD")).status).toBe(400);
+  });
+});
+
+describe("directories", () => {
+  it("always lists Blocky402 Bazaar and adds HOL and AgentBazaar only when configured", () => {
+    const bare = buildDirectories(parseConfig({}));
+    expect(bare.map((d) => d.name)).toEqual(["Blocky402 Bazaar"]);
+    expect(bare[0]).toMatchObject({ url: "https://api.testnet.blocky402.com/discovery/resources" });
+
+    const full = parseConfig({ HOL_UAID: "uaid:aid:abc;uid=0", AGENTBAZAAR_AGENT_ID: "agt_123", PUBLIC_BASE_URL: "https://v.test" });
+    const directories = buildDirectories(full);
+    expect(directories.map((d) => d.name)).toEqual(["Blocky402 Bazaar", "Hashgraph Online Registry Broker", "AgentBazaar"]);
+    expect(directories[0]).toMatchObject({ resources: ["https://v.test/v1/price", "https://v.test/v1/signal"] });
+    expect(directories[1]).toMatchObject({ uaid: "uaid:aid:abc;uid=0", url: "https://hol.org/registry/agent/uaid%3Aaid%3Aabc%3Buid%3D0" });
+    expect(directories[2]).toMatchObject({ agentId: "agt_123", url: "https://agentbazaar.app/" });
+    expect(buildAgentCard(full, "5000")).toMatchObject({ hcs14Uaid: "uaid:aid:abc;uid=0", directories });
+  });
+
+  it("exposes directories on /health and the agent card", async () => {
+    const { app } = build();
+    const health = (await get(app, "/health")).body;
+    expect(health.hcs14Uaid).toBeNull();
+    expect(health.directories.map((d: { name: string }) => d.name)).toEqual(["Blocky402 Bazaar"]);
+    const card = (await get(app, "/.well-known/agent.json")).body;
+    expect(card.directories).toEqual(health.directories);
+    expect(card.hcs14Uaid).toBeNull();
   });
 });

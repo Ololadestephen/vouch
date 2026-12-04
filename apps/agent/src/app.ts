@@ -3,7 +3,7 @@ import { cors } from "hono/cors";
 import { fetchTopicMessage, hashScanTopicUrl, mirrorTopicMessageUrl } from "./chains/hedera/client.js";
 import type { BooksService } from "./books/types.js";
 import type { AgentConfig } from "./config.js";
-import { buildAgentCard, buildUcpManifest } from "./discovery.js";
+import { buildAgentCard, buildDirectories, buildUcpManifest } from "./discovery.js";
 import type { QuorumService } from "./quorum/service.js";
 import { type QuorumStatus, SUPPORTED_PAIRS } from "./quorum/types.js";
 import { createReceiptView } from "./receipt-view.js";
@@ -54,6 +54,8 @@ export function createAgentApp(options: AgentAppOptions): Hono {
       supportedPairs: SUPPORTED_PAIRS,
       supportedSignalAssets: SUPPORTED_SIGNAL_ASSETS,
       signalConfigured: { jev: Boolean(config.typesafeApiKey), nearai: Boolean(config.nearaiApiKey) },
+      directories: buildDirectories(config),
+      hcs14Uaid: config.holUaid ?? null,
       agentAccountId: config.agentAccountId ?? null,
       usdcTokenId: config.usdcTokenId,
       priceUsdcAtomic: config.priceUsdcAtomic,

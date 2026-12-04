@@ -12,10 +12,12 @@
     "bootstrap:hedera": "tsx src/scripts/bootstrap-hedera.ts",
     "test:x402": "tsx src/scripts/test-x402.ts",
     "smoke:remote": "tsx src/scripts/smoke-remote.ts",
-    "test:signal": "tsx src/scripts/test-signal.ts"
+    "test:signal": "tsx src/scripts/test-signal.ts",
+    "register:directories": "tsx src/scripts/register-directories.ts"
   },
   "dependencies": {
     "@hashgraph/hedera-agent-kit": "4.2.0",
+    "@hashgraphonline/standards-sdk": "0.1.192",
     "@hiero-ledger/sdk": "2.91.0",
     "@hono/node-server": "2.1.11",
     "@x402/core": "2.32.0",

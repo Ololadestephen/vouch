@@ -5,6 +5,29 @@ import { SUPPORTED_SIGNAL_ASSETS } from "./signal/types.js";
 
 const UCP_VERSION = "2026-08-25";
 
+export function buildDirectories(config: AgentConfig) {
+  const base = config.publicBaseUrl;
+  return [
+    {
+      name: "Blocky402 Bazaar",
+      url: `${config.blocky402Url}/discovery/resources`,
+      resources: [`${base}/v1/price`, `${base}/v1/signal`],
+    },
+    ...(config.holUaid
+      ? [
+          {
+            name: "Hashgraph Online Registry Broker",
+            uaid: config.holUaid,
+            url: `https://hol.org/registry/agent/${encodeURIComponent(config.holUaid)}`,
+          },
+        ]
+      : []),
+    ...(config.agentBazaarAgentId
+      ? [{ name: "AgentBazaar", agentId: config.agentBazaarAgentId, url: "https://agentbazaar.app/" }]
+      : []),
+  ];
+}
+
 export function buildAgentCard(config: AgentConfig, basePriceAtomic: string) {
   const base = config.publicBaseUrl;
   return {
@@ -57,6 +80,8 @@ export function buildAgentCard(config: AgentConfig, basePriceAtomic: string) {
       basePriceAtomic,
       facilitator: config.blocky402Url,
     },
+    directories: buildDirectories(config),
+    hcs14Uaid: config.holUaid ?? null,
     hedera: {
       network: config.network,
       accountId: config.agentAccountId ?? null,

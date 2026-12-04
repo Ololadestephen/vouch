@@ -2,8 +2,12 @@ packages:
   - "apps/*"
   - "packages/*"
 allowBuilds:
+  "@reown/appkit": false
+  bufferutil: false
   desloppify: false
   esbuild: true
+  keccak: false
   protobufjs: true
+  utf-8-validate: false
 overrides:
   "@hiero-ledger/sdk": "2.91.0"

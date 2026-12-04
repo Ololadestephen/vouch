@@ -48,6 +48,8 @@ const envSchema = z.object({
   NEARAI_API_URL: z.url().default("https://cloud-api.near.ai/v1"),
   NEARAI_MODEL_A: z.string().min(1).default("Qwen/Qwen3.8-27B"),
   NEARAI_MODEL_B: z.string().min(1).default("z-ai/glm-5.3-flash"),
+  HOL_UAID: optionalString,
+  AGENTBAZAAR_AGENT_ID: optionalString,
   SEED_TX_ID: optionalString,
   SEED_AMOUNT_HBAR: z.preprocess((value) => (value === "" ? undefined : value), z.coerce.number().positive().optional()),
   SEED_TIMESTAMP: optionalString,
@@ -81,6 +83,8 @@ export type AgentConfig = {
   nearaiApiUrl: string;
   nearaiModelA: string;
   nearaiModelB: string;
+  holUaid?: string;
+  agentBazaarAgentId?: string;
   seedTxId?: string;
   seedAmountHbar?: number;
   seedTimestamp?: string;
@@ -124,6 +128,8 @@ export function parseConfig(env: Record<string, string | undefined>): AgentConfi
     nearaiApiUrl: e.NEARAI_API_URL.replace(/\/$/, ""),
     nearaiModelA: e.NEARAI_MODEL_A,
     nearaiModelB: e.NEARAI_MODEL_B,
+    holUaid: e.HOL_UAID,
+    agentBazaarAgentId: e.AGENTBAZAAR_AGENT_ID,
     seedTxId: e.SEED_TX_ID,
     seedAmountHbar: e.SEED_AMOUNT_HBAR,
     seedTimestamp: e.SEED_TIMESTAMP,
