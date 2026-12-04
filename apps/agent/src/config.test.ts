@@ -12,9 +12,16 @@ describe("parseConfig", () => {
       usdcTokenId: "0.0.429274",
       priceUsdcAtomic: "5000",
       oracle7Url: "https://oracle7-production.up.railway.app",
+      typesafeApiUrl: "https://api.typesafe.ai",
+      typesafeModel: "jev-latest",
+      nearaiApiUrl: "https://cloud-api.near.ai/v1",
+      nearaiModelA: "Qwen/Qwen3.8-27B",
+      nearaiModelB: "z-ai/glm-5.3-flash",
       builderAccounts: [],
     });
     expect(config.agentAccountId).toBeUndefined();
+    expect(config.typesafeApiKey).toBeUndefined();
+    expect(config.nearaiApiKey).toBeUndefined();
   });
 
   it("treats empty values as unset and parses builder accounts", () => {

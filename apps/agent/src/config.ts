@@ -41,6 +41,13 @@ const envSchema = z.object({
   ENS_NAME: optionalString,
   ERC8004_AGENT_ID: optionalString,
   ORACLE7_URL: z.url().default("https://oracle7-production.up.railway.app"),
+  TYPESAFE_API_KEY: optionalString,
+  TYPESAFE_API_URL: z.url().default("https://api.typesafe.ai"),
+  TYPESAFE_MODEL: z.string().min(1).default("jev-latest"),
+  NEARAI_API_KEY: optionalString,
+  NEARAI_API_URL: z.url().default("https://cloud-api.near.ai/v1"),
+  NEARAI_MODEL_A: z.string().min(1).default("Qwen/Qwen3.8-27B"),
+  NEARAI_MODEL_B: z.string().min(1).default("z-ai/glm-5.3-flash"),
   SEED_TX_ID: optionalString,
   SEED_AMOUNT_HBAR: z.preprocess((value) => (value === "" ? undefined : value), z.coerce.number().positive().optional()),
   SEED_TIMESTAMP: optionalString,
@@ -67,6 +74,13 @@ export type AgentConfig = {
   ensName?: string;
   erc8004AgentId?: string;
   oracle7Url: string;
+  typesafeApiKey?: string;
+  typesafeApiUrl: string;
+  typesafeModel: string;
+  nearaiApiKey?: string;
+  nearaiApiUrl: string;
+  nearaiModelA: string;
+  nearaiModelB: string;
   seedTxId?: string;
   seedAmountHbar?: number;
   seedTimestamp?: string;
@@ -103,6 +117,13 @@ export function parseConfig(env: Record<string, string | undefined>): AgentConfi
     ensName: e.ENS_NAME,
     erc8004AgentId: e.ERC8004_AGENT_ID,
     oracle7Url: e.ORACLE7_URL.replace(/\/$/, ""),
+    typesafeApiKey: e.TYPESAFE_API_KEY,
+    typesafeApiUrl: e.TYPESAFE_API_URL.replace(/\/$/, ""),
+    typesafeModel: e.TYPESAFE_MODEL,
+    nearaiApiKey: e.NEARAI_API_KEY,
+    nearaiApiUrl: e.NEARAI_API_URL.replace(/\/$/, ""),
+    nearaiModelA: e.NEARAI_MODEL_A,
+    nearaiModelB: e.NEARAI_MODEL_B,
     seedTxId: e.SEED_TX_ID,
     seedAmountHbar: e.SEED_AMOUNT_HBAR,
     seedTimestamp: e.SEED_TIMESTAMP,
