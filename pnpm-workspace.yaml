@@ -1,0 +1,9 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+allowBuilds:
+  desloppify: false
+  esbuild: true
+  protobufjs: true
+overrides:
+  "@hiero-ledger/sdk": "2.91.0"

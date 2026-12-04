@@ -1,0 +1,31 @@
+{
+  "name": "@vouch/agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "keygen": "tsx src/scripts/keygen.ts",
+    "bootstrap:hedera": "tsx src/scripts/bootstrap-hedera.ts",
+    "test:x402": "tsx src/scripts/test-x402.ts"
+  },
+  "dependencies": {
+    "@hashgraph/hedera-agent-kit": "4.2.0",
+    "@hiero-ledger/sdk": "2.91.0",
+    "@hono/node-server": "2.1.11",
+    "@x402/core": "2.32.0",
+    "@x402/extensions": "2.32.0",
+    "@x402/fetch": "2.32.0",
+    "@x402/hedera": "2.32.0",
+    "@x402/hono": "2.32.0",
+    "dotenv": "18.0.10",
+    "hono": "4.13.23",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

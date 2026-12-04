@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { parseConfig } from "./config.js";
+
+describe("parseConfig", () => {
+  it("applies testnet defaults from an empty environment", () => {
+    const config = parseConfig({});
+    expect(config).toMatchObject({
+      port: 4021,
+      network: "hedera:testnet",
+      blocky402Url: "https://api.testnet.blocky402.com",
+      mirrorUrl: "https://testnet.mirrornode.hedera.com",
+      usdcTokenId: "0.0.429274",
+      priceUsdcAtomic: "1000",
+      builderAccounts: [],
+    });
+    expect(config.agentAccountId).toBeUndefined();
+  });
+
+  it("treats empty values as unset and parses builder accounts", () => {
+    const config = parseConfig({
+      AGENT_ACCOUNT_ID: "",
+      BUILDER_ACCOUNTS: "0.0.1, 0.0.2",
+      PORT: "5000",
+    });
+    expect(config.agentAccountId).toBeUndefined();
+    expect(config.builderAccounts).toEqual(["0.0.1", "0.0.2"]);
+    expect(config.port).toBe(5000);
+  });
+
+  it("rejects malformed values", () => {
+    expect(() => parseConfig({ AGENT_ACCOUNT_ID: "abc" })).toThrow(/AGENT_ACCOUNT_ID/);
+    expect(() => parseConfig({ PRICE_USDC_ATOMIC: "0" })).toThrow(/PRICE_USDC_ATOMIC/);
+    expect(() => parseConfig({ HEDERA_NETWORK: "hedera:mainnet" })).toThrow(/HEDERA_NETWORK/);
+  });
+});

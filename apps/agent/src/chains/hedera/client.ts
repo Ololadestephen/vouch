@@ -1,0 +1,87 @@
+import { Client, PrivateKey } from "@hiero-ledger/sdk";
+import { setTimeout } from "node:timers/promises";
+
+const HASHSCAN_BASE = "https://hashscan.io/testnet";
+
+export function createHederaClient(accountId: string, privateKey: string): Client {
+  return Client.forTestnet().setOperator(accountId, PrivateKey.fromStringECDSA(privateKey));
+}
+
+async function mirrorGet<T>(mirrorUrl: string, path: string): Promise<T | undefined> {
+  const response = await fetch(`${mirrorUrl}${path}`);
+  if (response.status === 404) return undefined;
+  if (!response.ok) {
+    throw new Error(`Mirror node ${path} failed with HTTP ${response.status}`);
+  }
+  return (await response.json()) as T;
+}
+
+export async function lookupAccountByEvmAddress(
+  mirrorUrl: string,
+  evmAddress: string,
+): Promise<string | undefined> {
+  const body = await mirrorGet<{ account?: string }>(mirrorUrl, `/api/v1/accounts/${evmAddress}`);
+  return body?.account;
+}
+
+export async function isTokenAssociated(
+  mirrorUrl: string,
+  accountId: string,
+  tokenId: string,
+): Promise<boolean> {
+  const body = await mirrorGet<{ tokens?: unknown[] }>(
+    mirrorUrl,
+    `/api/v1/accounts/${accountId}/tokens?token.id=${tokenId}`,
+  );
+  return (body?.tokens?.length ?? 0) > 0;
+}
+
+export function toMirrorTransactionId(transactionId: string): string {
+  const match = /^(\d+\.\d+\.\d+)@(\d+)\.(\d+)$/.exec(transactionId);
+  if (!match) return transactionId;
+  return `${match[1]}-${match[2]}-${match[3]?.padStart(9, "0")}`;
+}
+
+export type MirrorTransaction = {
+  transaction_id: string;
+  consensus_timestamp: string;
+  result: string;
+  name: string;
+  token_transfers?: { token_id: string; account: string; amount: number }[];
+};
+
+export async function fetchTransaction(
+  mirrorUrl: string,
+  transactionId: string,
+): Promise<MirrorTransaction | undefined> {
+  const body = await mirrorGet<{ transactions?: MirrorTransaction[] }>(
+    mirrorUrl,
+    `/api/v1/transactions/${toMirrorTransactionId(transactionId)}`,
+  );
+  return body?.transactions?.[0];
+}
+
+export async function waitForTransaction(
+  mirrorUrl: string,
+  transactionId: string,
+  attempts = 20,
+  intervalMs = 3000,
+): Promise<MirrorTransaction | undefined> {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const transaction = await fetchTransaction(mirrorUrl, transactionId);
+    if (transaction) return transaction;
+    await setTimeout(intervalMs);
+  }
+}
+
+export function hashScanTxUrl(transactionId: string): string {
+  return `${HASHSCAN_BASE}/transaction/${toMirrorTransactionId(transactionId)}`;
+}
+
+export function hashScanTopicUrl(topicId: string): string {
+  return `${HASHSCAN_BASE}/topic/${topicId}`;
+}
+
+export function hashScanAccountUrl(accountId: string): string {
+  return `${HASHSCAN_BASE}/account/${accountId}`;
+}

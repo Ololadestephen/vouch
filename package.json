@@ -1,0 +1,24 @@
+{
+  "name": "vouch",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.24.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev:agent": "pnpm --filter @vouch/agent dev",
+    "dev:web": "pnpm --filter @vouch/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "desloppify": "desloppify scan",
+    "keygen": "pnpm --filter @vouch/agent keygen",
+    "bootstrap:hedera": "pnpm --filter @vouch/agent bootstrap:hedera",
+    "test:x402": "pnpm --filter @vouch/agent test:x402"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "desloppify": "1.0.2",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
