@@ -14,13 +14,23 @@ const quote = await vouch.price("HBAR-USDC"); // 402 -> Hedera USDC settlement -
 
 You need a funded Hedera testnet ECDSA account with USDC `0.0.429274` associated (faucets: https://portal.hedera.com/faucet and https://faucet.circle.com/). Add `vouch.signal("HBAR")`, `vouch.verify(quote.receiptId)` and `vouch.books()` as needed. For agents that speak MCP, `vouch-mcp` (built from `packages/client`) exposes the same calls as tools; setup for Claude Desktop, Claude Code, Cursor and Codex is in [`packages/client/README.md`](packages/client/README.md) and on the web app's `/docs` page. Live agent: https://usevouch.fly.dev.
 
-**Status: Milestone 5 (buyer SDK, MCP server and directory listings, on top of signals, books and paid inputs).** `GET /v1/price?pair=HBAR-USDC|BTC-USD` asks five independent sources: Coinbase, Kraken, OKX and SaucerSwap or CoinGecko for free, plus `oracle7.lien.eth`, a third-party seller that Vouch pays over x402 on Hedera testnet (about 0.01 HBAR per call, cached for 30 seconds so one payment serves every sale in that window). It takes the median and answers `AGREED` (at least 3 sources, at least 2 within the tolerance, default 0.5%) or `DISPUTED` (half price). The base price is 0.005 USDC (5000 atomic). Each answer is signed, anchored on the HCS `answers` topic and checkable at `/v1/receipt/:id/verify`.
+**Status: Milestone 7 (web app on top of buyer SDK, identity, signals, books and paid inputs).**
 
 The agent keeps public books. Every sale, paid input and HCS fee is a ledger event, written in batches (20 events or 60 seconds) to the HCS `ledger` topic. `GET /v1/books` returns outside versus builder revenue, costs, net outside profit, runway, the margin of every sale after its share of the oracle7 cost and its HCS fee, a cumulative series for the P&L chart, the pricing rule and the last price changes; `GET /v1/books.csv` exports the ledger. Builder-owned wallets (`BUILDER_ACCOUNTS`) are tagged and left out of outside revenue.
 
 Adaptive pricing is one rule, checked every 15 minutes: runway (balance divided by average daily cost) under 7 days raises the base price 20% and pauses paid inputs; over 30 days lowers it 20%; otherwise it holds. Not built yet: identity (ERC-8004, ENS) and the web dashboard. Network: Hedera testnet only.
 
 `GET /v1/signal?asset=HBAR|BTC` is the second paid endpoint (same x402 flow and base price). It reads three public headline feeds (Google News, CoinDesk, Cointelegraph), hashes every feed and headline, and asks three independent classifiers for a stance (`bullish`, `bearish` or `neutral`): TypeSafe Jev (`POST /v1/systemone`) and two open-weight models on NEAR AI Cloud (Qwen and GLM, configurable). Two of three must agree for `AGREED`; otherwise the answer is `DISPUTED` and `neutral`. Confidence is Jev's probability for the winning stance, or the vote ratio if Jev did not answer. The answer is signed and anchored on the HCS `answers` topic like a price answer, and `/v1/receipt/:id` and `/v1/receipts?endpoint=/v1/signal` cover it. Every real Jev and NEAR AI call is a cost event in the books with its token usage, and each signal sale's margin deducts its share. The 402 quote never calls a classifier, and if fewer than two classifiers answer the call returns 503 and is not charged. The adapters are built and unit-tested; live verification needs `TYPESAFE_API_KEY` and `NEARAI_API_KEY` in `.env` (run `pnpm test:signal` once they are set). `/health` shows `signalConfigured` flags without exposing keys.
+
+### Web app (`apps/web`)
+
+Six pages, all read live from the agent (`NEXT_PUBLIC_AGENT_URL`, default https://usevouch.fly.dev), with honest unavailable states and no placeholder numbers:
+
+- `/` overview: net outside profit, revenue, costs, runway, price, a live answers feed and a "Try it" card that probes a real 402 quote from the browser.
+- `/books`: cumulative revenue vs costs chart, margin per sale, the full ledger with HashScan and HCS proof links, CSV export, and the pricing policy with every autonomous price change.
+- `/receipts` and `/receipts/:id`: filterable answers list, and a receipt page (sources or classifier votes, hashed headlines, proof box) with a **Verify in browser** button that re-checks the SHA-256 hash, the ECDSA signature and the HCS message in the browser, without trusting Vouch's server.
+- `/docs`: the three-line buyer SDK, endpoint reference, x402 flow, MCP setup and where to find Vouch.
+- `/agent`: identity (ENS `vouch.eth`, ERC-8004 #248, HCS-14, Hedera account), policy and data sources, directories, and live health.
 
 ## Setup
 

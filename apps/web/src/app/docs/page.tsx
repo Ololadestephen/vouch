@@ -70,9 +70,6 @@ export default async function Docs() {
 
   return (
     <main>
-      <nav className="top">
-        <a href="/">← Vouch</a>
-      </nav>
       <span className="pill mono">Docs · Hedera testnet</span>
       <h1>Buy a checked answer in three lines.</h1>
 

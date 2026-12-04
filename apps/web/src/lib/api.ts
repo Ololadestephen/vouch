@@ -1,4 +1,5 @@
 import type { Books } from "./books-types";
+import type { Health, Identity } from "./identity-types";
 import type { ReceiptDetail } from "./receipt-types";
 
 export type { Books, BooksSummary } from "./books-types";
@@ -6,15 +7,6 @@ export type { Books, BooksSummary } from "./books-types";
 export const AGENT_URL = (process.env.NEXT_PUBLIC_AGENT_URL ?? "https://usevouch.fly.dev").replace(/\/+$/, "");
 
 export const HASHSCAN = "https://hashscan.io/testnet";
-
-export type Health = {
-  milestone: string;
-  agentAccountId: string | null;
-  currentBasePriceAtomic: string;
-  paidInputsPaused: boolean;
-  ensName: string | null;
-  erc8004AgentId: string | null;
-};
 
 export type ReceiptRow = {
   receiptId: string;
@@ -52,7 +44,7 @@ export async function getReceipts(filters: ReceiptFilters = {}): Promise<Receipt
 }
 
 export const getReceipt = (id: string) => getJson<ReceiptDetail>(`/v1/receipt/${encodeURIComponent(id)}`);
-export const getIdentity = () => getJson<Record<string, unknown>>("/v1/identity");
+export const getIdentity = () => getJson<Identity>("/v1/identity");
 
 export function formatUsd(value: number): string {
   const abs = Math.abs(value);
