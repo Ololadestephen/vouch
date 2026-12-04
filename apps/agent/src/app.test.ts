@@ -269,12 +269,13 @@ describe("GET /v1/identity", () => {
     const { app } = build({
       resolveEns: async () => {
         lookups += 1;
-        return { ...ens, ensip31Decoded: [], ensip31Raw: null };
+        return ens;
       },
     });
     const first = (await get(app, "/v1/identity")).body;
     await get(app, "/v1/identity");
     expect(first.ens).toMatchObject({ ensName: "vouch.eth", resolved: true, ensip25Verified: true, eacDelegatedToAgent: true });
+    expect(first.ens.ensip31Decoded).toEqual([{ version: 1, chainType: 0, chainId: "296", address: null }]);
     expect(lookups).toBe(1);
   });
 });

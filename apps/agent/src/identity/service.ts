@@ -23,6 +23,10 @@ export const resolveEnsFromConfig: EnsResolver = async (config) =>
       })
     : null;
 
+function serializeEns(ens: ResolvedEnsIdentity | null) {
+  return ens && { ...ens, ensip31Decoded: ens.ensip31Decoded.map((entry) => ({ ...entry, chainId: entry.chainId.toString() })) };
+}
+
 export function createIdentityService(config: AgentConfig, resolveEns: EnsResolver = resolveEnsFromConfig, now: () => number = Date.now) {
   let cached: { expiresAt: number; ens: Promise<ResolvedEnsIdentity | null> } | undefined;
 
@@ -60,7 +64,7 @@ export function createIdentityService(config: AgentConfig, resolveEns: EnsResolv
           uaid: config.holUaid ?? null,
           registryUrl: config.holUaid ? `https://hol.org/registry/agent/${encodeURIComponent(config.holUaid)}` : null,
         },
-        ens: await ens(),
+        ens: serializeEns(await ens()),
         directories: buildDirectories(config),
       };
     },

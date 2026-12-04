@@ -7,6 +7,9 @@ const HCS14_UAID =
   "uaid:aid:TaZV7vqb16AiQqEeo47UZj4AzgAMVDiBpj4zqgKTbA2MMM17k2bfeN7RkfdKffFhc;uid=vouch;registry=hashgraph-online;proto=a2a;nativeId=vouch";
 const AGENTBAZAAR_ID = "agt_3MMuum-osIG7";
 const HEDERA_ACCOUNT = "0.0.11726403";
+const ENS_NAME = "vouch.eth";
+const ERC8004_AGENT_ID = "248";
+const ERC8004_REGISTER_TX = "0x993afb9a851b7fbaf0a7d2d74a4a2be732c5b0d2193ca38599acdfa7d2f919a5";
 
 const SDK_SNIPPET = `import { createVouchClient } from "@vouch/client";
 const vouch = createVouchClient({ accountId: process.env.HEDERA_ACCOUNT_ID!, privateKey: process.env.HEDERA_PRIVATE_KEY! });
@@ -172,6 +175,25 @@ export default async function Docs() {
               <th>AgentBazaar</th>
               <td className="mono">
                 <a href="https://agentbazaar.app/">{AGENTBAZAAR_ID}</a>
+              </td>
+            </tr>
+            <tr>
+              <th>ENS (Sepolia)</th>
+              <td className="mono">
+                <a href={`https://sepolia.explorer.ens.domains/name/${ENS_NAME}`}>{ENS_NAME}</a>
+              </td>
+            </tr>
+            <tr>
+              <th>ERC-8004 (Hedera testnet)</th>
+              <td className="mono">
+                <a href={`https://hashscan.io/testnet/transaction/${ERC8004_REGISTER_TX}`}>#{ERC8004_AGENT_ID}</a> · registry
+                0x8004A818BFB912233c491871b3d84c89A494BD9e
+              </td>
+            </tr>
+            <tr>
+              <th>Identity (live)</th>
+              <td className="mono">
+                <a href={`${agentUrl}/v1/identity`}>/v1/identity</a>
               </td>
             </tr>
             <tr>
