@@ -9,7 +9,7 @@ import {
 } from "@hiero-ledger/sdk";
 import type { LedgerBatchPublisher } from "../../ledger/batcher.js";
 import type { AnswerHcsEnvelope, AnswersPublisher } from "../../receipts/service.js";
-import { hashScanTxUrl } from "./client.js";
+import { type HederaNetwork, hashScanTxUrl } from "./client.js";
 
 export type TopicCreated = { topicId: string; transactionId: string; hashScanUrl: string };
 export type MessageSubmitted = { sequenceNumber: number; transactionId: string; hashScanUrl: string };
@@ -33,27 +33,28 @@ function operatorAccountId(client: Client): string {
   return client.operatorAccountId.toString();
 }
 
-export async function createHcsTopic(client: Client, memo: string): Promise<TopicCreated> {
+export async function createHcsTopic(client: Client, memo: string, network: HederaNetwork = "hedera:testnet"): Promise<TopicCreated> {
   const tx = HederaBuilder.createTopic({
     topicMemo: memo,
     autoRenewAccountId: operatorAccountId(client),
   });
   const { receipt, transactionId } = await executeAndConfirm(client, tx);
   if (!receipt.topicId) throw new Error("Topic creation returned no topic id");
-  return { topicId: receipt.topicId.toString(), transactionId, hashScanUrl: hashScanTxUrl(transactionId) };
+  return { topicId: receipt.topicId.toString(), transactionId, hashScanUrl: hashScanTxUrl(transactionId, network) };
 }
 
 export async function submitHcsMessage(
   client: Client,
   topicId: string,
   message: string,
+  network: HederaNetwork = "hedera:testnet",
 ): Promise<MessageSubmitted> {
   const tx = HederaBuilder.submitTopicMessage({ topicId, message });
   const { receipt, transactionId } = await executeAndConfirm(client, tx);
   return {
     sequenceNumber: Number(receipt.topicSequenceNumber),
     transactionId,
-    hashScanUrl: hashScanTxUrl(transactionId),
+    hashScanUrl: hashScanTxUrl(transactionId, network),
   };
 }
 
@@ -61,11 +62,12 @@ export async function associateHtsToken(
   client: Client,
   accountId: string,
   tokenId: string,
+  network: HederaNetwork = "hedera:testnet",
 ): Promise<TokenAssociation> {
   const tx: TokenAssociateTransaction = HederaBuilder.associateToken({ accountId, tokenIds: [tokenId] });
   try {
     const { transactionId } = await executeAndConfirm(client, tx);
-    return { alreadyAssociated: false, transactionId, hashScanUrl: hashScanTxUrl(transactionId) };
+    return { alreadyAssociated: false, transactionId, hashScanUrl: hashScanTxUrl(transactionId, network) };
   } catch (error) {
     if (isAlreadyAssociated(error)) return { alreadyAssociated: true };
     throw error;

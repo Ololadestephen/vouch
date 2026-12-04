@@ -27,6 +27,20 @@ describe("parseConfig", () => {
     expect(config.nearaiApiKey).toBeUndefined();
   });
 
+  it("applies mainnet defaults and parses mainnet builder accounts without touching testnet", () => {
+    const config = parseConfig({ MAINNET_BUILDER_ACCOUNTS: "0.0.10976861, 0.0.10976863", MAINNET_SEED_AMOUNT_HBAR: "13" });
+    expect(config).toMatchObject({
+      network: "hedera:testnet",
+      mainnetMirrorUrl: "https://mainnet.mirrornode.hedera.com",
+      mainnetBlocky402Url: "https://api.blocky402.com",
+      mainnetUsdcTokenId: "0.0.456858",
+      mainnetBuilderAccounts: ["0.0.10976861", "0.0.10976863"],
+      mainnetSeedAmountHbar: 13,
+    });
+    expect(config.mainnetSqlitePath).toMatch(/data\/vouch-mainnet\.sqlite$/);
+    expect(config.mainnetAgentAccountId).toBeUndefined();
+  });
+
   it("treats empty values as unset and parses builder accounts", () => {
     const config = parseConfig({
       AGENT_ACCOUNT_ID: "",

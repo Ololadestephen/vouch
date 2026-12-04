@@ -71,6 +71,24 @@ const envSchema = z.object({
   SEED_AMOUNT_HBAR: z.preprocess((value) => (value === "" ? undefined : value), z.coerce.number().positive().optional()),
   SEED_TIMESTAMP: optionalString,
   SQLITE_PATH: z.string().min(1).default("data/vouch.sqlite"),
+  MAINNET_MIRROR_URL: z.url().default("https://mainnet.mirrornode.hedera.com"),
+  MAINNET_BLOCKY402_URL: z.url().default("https://api.blocky402.com"),
+  MAINNET_USDC_TOKEN_ID: entityId.default("0.0.456858"),
+  MAINNET_SQLITE_PATH: z.string().min(1).default("data/vouch-mainnet.sqlite"),
+  MAINNET_AGENT_ACCOUNT_ID: optionalEntityId,
+  MAINNET_AGENT_PRIVATE_KEY: optionalString,
+  MAINNET_AGENT_EVM_ADDRESS: evmAddress,
+  MAINNET_BUYER_ACCOUNT_ID: optionalEntityId,
+  MAINNET_BUYER_PRIVATE_KEY: optionalString,
+  MAINNET_BUYER_EVM_ADDRESS: evmAddress,
+  MAINNET_HCS_ANSWERS_TOPIC_ID: optionalEntityId,
+  MAINNET_HCS_LEDGER_TOPIC_ID: optionalEntityId,
+  MAINNET_SEED_TX_ID: optionalString,
+  MAINNET_SEED_TIMESTAMP: optionalString,
+  MAINNET_ERC8004_AGENT_ID: optionalString,
+  MAINNET_ERC8004_REGISTRY: optionalString,
+  MAINNET_BUILDER_ACCOUNTS: optionalString,
+  MAINNET_SEED_AMOUNT_HBAR: z.preprocess((value) => (value === "" ? undefined : value), z.coerce.number().positive().optional()),
 });
 
 export type AgentConfig = {
@@ -122,6 +140,24 @@ export type AgentConfig = {
   seedTxId?: string;
   seedAmountHbar?: number;
   seedTimestamp?: string;
+  mainnetMirrorUrl: string;
+  mainnetBlocky402Url: string;
+  mainnetUsdcTokenId: string;
+  mainnetSqlitePath: string;
+  mainnetAgentAccountId?: string;
+  mainnetAgentPrivateKey?: string;
+  mainnetAgentEvmAddress?: string;
+  mainnetBuyerAccountId?: string;
+  mainnetBuyerPrivateKey?: string;
+  mainnetBuyerEvmAddress?: string;
+  mainnetHcsAnswersTopicId?: string;
+  mainnetHcsLedgerTopicId?: string;
+  mainnetSeedTxId?: string;
+  mainnetSeedTimestamp?: string;
+  mainnetErc8004AgentId?: string;
+  mainnetErc8004Registry?: string;
+  mainnetBuilderAccounts: string[];
+  mainnetSeedAmountHbar?: number;
   sqlitePath: string;
 };
 
@@ -184,6 +220,27 @@ export function parseConfig(env: Record<string, string | undefined>): AgentConfi
     seedTxId: e.SEED_TX_ID,
     seedAmountHbar: e.SEED_AMOUNT_HBAR,
     seedTimestamp: e.SEED_TIMESTAMP,
+    mainnetMirrorUrl: e.MAINNET_MIRROR_URL.replace(/\/$/, ""),
+    mainnetBlocky402Url: e.MAINNET_BLOCKY402_URL.replace(/\/$/, ""),
+    mainnetUsdcTokenId: e.MAINNET_USDC_TOKEN_ID,
+    mainnetSqlitePath: e.MAINNET_SQLITE_PATH === ":memory:" ? e.MAINNET_SQLITE_PATH : resolve(REPO_ROOT, e.MAINNET_SQLITE_PATH),
+    mainnetAgentAccountId: e.MAINNET_AGENT_ACCOUNT_ID,
+    mainnetAgentPrivateKey: e.MAINNET_AGENT_PRIVATE_KEY,
+    mainnetAgentEvmAddress: e.MAINNET_AGENT_EVM_ADDRESS,
+    mainnetBuyerAccountId: e.MAINNET_BUYER_ACCOUNT_ID,
+    mainnetBuyerPrivateKey: e.MAINNET_BUYER_PRIVATE_KEY,
+    mainnetBuyerEvmAddress: e.MAINNET_BUYER_EVM_ADDRESS,
+    mainnetHcsAnswersTopicId: e.MAINNET_HCS_ANSWERS_TOPIC_ID,
+    mainnetHcsLedgerTopicId: e.MAINNET_HCS_LEDGER_TOPIC_ID,
+    mainnetSeedTxId: e.MAINNET_SEED_TX_ID,
+    mainnetSeedTimestamp: e.MAINNET_SEED_TIMESTAMP,
+    mainnetErc8004AgentId: e.MAINNET_ERC8004_AGENT_ID,
+    mainnetErc8004Registry: e.MAINNET_ERC8004_REGISTRY,
+    mainnetBuilderAccounts: (e.MAINNET_BUILDER_ACCOUNTS ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean),
+    mainnetSeedAmountHbar: e.MAINNET_SEED_AMOUNT_HBAR,
     sqlitePath: e.SQLITE_PATH === ":memory:" ? e.SQLITE_PATH : resolve(REPO_ROOT, e.SQLITE_PATH),
   };
 }

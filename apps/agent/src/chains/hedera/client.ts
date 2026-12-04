@@ -1,10 +1,15 @@
 import { Client, PrivateKey } from "@hiero-ledger/sdk";
 import { setTimeout } from "node:timers/promises";
 
-const HASHSCAN_BASE = "https://hashscan.io/testnet";
+export type HederaNetwork = "hedera:testnet" | "hedera:mainnet";
 
-export function createHederaClient(accountId: string, privateKey: string): Client {
-  return Client.forTestnet().setOperator(accountId, PrivateKey.fromStringECDSA(privateKey));
+export function hashScanBase(network: HederaNetwork = "hedera:testnet"): string {
+  return network === "hedera:mainnet" ? "https://hashscan.io/mainnet" : "https://hashscan.io/testnet";
+}
+
+export function createHederaClient(accountId: string, privateKey: string, network: HederaNetwork = "hedera:testnet"): Client {
+  const client = network === "hedera:mainnet" ? Client.forMainnet() : Client.forTestnet();
+  return client.setOperator(accountId, PrivateKey.fromStringECDSA(privateKey));
 }
 
 async function mirrorGet<T>(mirrorUrl: string, path: string): Promise<T | undefined> {
@@ -157,14 +162,14 @@ export async function waitForTopicMessage(
   }
 }
 
-export function hashScanTxUrl(transactionId: string): string {
-  return `${HASHSCAN_BASE}/transaction/${toMirrorTransactionId(transactionId)}`;
+export function hashScanTxUrl(transactionId: string, network: HederaNetwork = "hedera:testnet"): string {
+  return `${hashScanBase(network)}/transaction/${toMirrorTransactionId(transactionId)}`;
 }
 
-export function hashScanTopicUrl(topicId: string): string {
-  return `${HASHSCAN_BASE}/topic/${topicId}`;
+export function hashScanTopicUrl(topicId: string, network: HederaNetwork = "hedera:testnet"): string {
+  return `${hashScanBase(network)}/topic/${topicId}`;
 }
 
-export function hashScanAccountUrl(accountId: string): string {
-  return `${HASHSCAN_BASE}/account/${accountId}`;
+export function hashScanAccountUrl(accountId: string, network: HederaNetwork = "hedera:testnet"): string {
+  return `${hashScanBase(network)}/account/${accountId}`;
 }

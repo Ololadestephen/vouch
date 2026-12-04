@@ -32,6 +32,15 @@ describe("HashScan URLs", () => {
   });
 });
 
+describe("mainnet HashScan URLs", () => {
+  it("point at hashscan.io/mainnet while the defaults stay on testnet", () => {
+    expect(hashScanTxUrl("0.0.5@1.2", "hedera:mainnet")).toBe("https://hashscan.io/mainnet/transaction/0.0.5-1-000000002");
+    expect(hashScanTopicUrl("0.0.9", "hedera:mainnet")).toBe("https://hashscan.io/mainnet/topic/0.0.9");
+    expect(hashScanAccountUrl("0.0.7", "hedera:mainnet")).toBe("https://hashscan.io/mainnet/account/0.0.7");
+    expect(hashScanTxUrl("0.0.5@1.2", "hedera:testnet")).toBe(hashScanTxUrl("0.0.5@1.2"));
+  });
+});
+
 describe("mirror node helpers", () => {
   const original = globalThis.fetch;
   afterEach(() => {
