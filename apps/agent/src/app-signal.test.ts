@@ -101,7 +101,7 @@ describe("GET /v1/signal", () => {
     const { body: signal } = await get(app, "/v1/signal");
     const { body } = await get(app, "/v1/books");
 
-    const categories = body.entries.map((e: { category: string }) => e.category).sort();
+    const categories = body.entries.map((e: { category: string }) => e.category).sort((a: string, b: string) => a.localeCompare(b));
     expect(categories).toEqual(["hcs_answer_fee", "jev_classify", "nearai_classify", "nearai_classify", "x402_sale"]);
     const sale = body.entries.find((e: { category: string }) => e.category === "x402_sale");
     expect(sale).toMatchObject({ memo: "x402 sale signal HBAR", receiptId: signal.receiptId, counterparty: "0.0.9009" });

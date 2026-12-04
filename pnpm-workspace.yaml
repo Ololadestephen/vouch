@@ -4,7 +4,6 @@ packages:
 allowBuilds:
   "@reown/appkit": false
   bufferutil: false
-  desloppify: false
   esbuild: true
   keccak: false
   protobufjs: true

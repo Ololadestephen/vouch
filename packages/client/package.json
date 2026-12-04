@@ -19,7 +19,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "mcp": "tsx src/mcp-bin.ts",
-    "smoke": "tsx src/smoke-sdk.ts"
+    "smoke": "tsx src/smoke-sdk.ts",
+    "desloppify": "desloppify --lang typescript scan --path . --no-badge"
   },
   "dependencies": {
     "@hiero-ledger/sdk": "2.91.0",

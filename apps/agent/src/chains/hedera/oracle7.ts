@@ -8,6 +8,7 @@ import { z } from "zod";
 import type { PaidPriceSource } from "../../quorum/sources.js";
 import type { FailedSource, RawPriceSample, SupportedPair } from "../../quorum/types.js";
 import { readSettlement } from "./x402.js";
+import { tryParseJson } from "../../util/json.js";
 
 const ORACLE_PAIRS: Record<SupportedPair, string> = { "HBAR-USDC": "HBAR-USD", "BTC-USD": "BTC-USD" };
 const DEFAULT_TTL_MS = 30_000;
@@ -79,7 +80,7 @@ export function createOracle7Source(options: Oracle7SourceOptions): PaidPriceSou
         fetchedAt,
       });
 
-    const quote = quoteSchema.safeParse(JSON.parse(text));
+    const quote = quoteSchema.safeParse(tryParseJson(text));
     if (!quote.success) {
       emitCost(0);
       throw new Error("oracle7 response had no valid price");

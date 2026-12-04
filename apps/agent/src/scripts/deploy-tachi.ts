@@ -12,13 +12,14 @@ import {
 } from "../chains/tachi/client.js";
 import { ENV_PATH, loadConfig } from "../config.js";
 import { updateEnvFile } from "./env-file.js";
+import { parseJson } from "../util/json.js";
 
 const BUYER_GAS_SATS = 15_000n;
 const BUYER_MINT_ATOMIC = 1_000_000n;
 
 function artifact(name: string): Hex {
   const path = new URL(`../../../../contracts/tachi/out/${name}.sol/${name}.json`, import.meta.url);
-  const parsed = JSON.parse(readFileSync(path, "utf8")) as { bytecode: { object: string } };
+  const parsed = parseJson(readFileSync(path, "utf8")) as { bytecode: { object: string } };
   return parsed.bytecode.object as Hex;
 }
 

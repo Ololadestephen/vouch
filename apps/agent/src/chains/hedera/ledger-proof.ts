@@ -3,6 +3,7 @@ import type { BooksResponse } from "../../books/types.js";
 import type { AgentConfig } from "../../config.js";
 import type { AgentRuntime } from "../../runtime.js";
 import { hashScanTxUrl, mirrorTopicMessageUrl, waitForTopicMessage, waitForTransaction } from "./client.js";
+import { tryParseJson } from "../../util/json.js";
 
 const SETTLE_DELAY_MS = 200;
 const MIN_BATCHED_EVENTS = 3;
@@ -43,7 +44,7 @@ export async function verifyLedgerAndBooks(input: {
   check(flush.count >= MIN_BATCHED_EVENTS, `ledger batch holds ${flush.count} events (sale, oracle7 cost, HCS fee)`);
 
   const onChain = await waitForTopicMessage(config.mirrorUrl, ledgerTopicId, flush.hcs.sequenceNumber);
-  const batch = JSON.parse(onChain?.message ?? "{}") as { type?: string; count?: number };
+  const batch = (tryParseJson(onChain?.message ?? "{}") ?? {}) as { type?: string; count?: number };
   check(batch.type === "ledger_batch" && batch.count === flush.count, "ledger batch is readable on the mirror node");
 
   const books = await getJson<BooksResponse>(`${baseUrl}/v1/books`);

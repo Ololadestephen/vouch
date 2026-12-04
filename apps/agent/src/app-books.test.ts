@@ -83,7 +83,7 @@ describe("books and adaptive pricing", () => {
     );
     expect(body.cumulativeSeries.length).toBeGreaterThanOrEqual(3);
     expect(body.pricingPolicy.rule).toMatch(/runway/);
-    expect(body.entries.map((e: { category: string }) => e.category).sort()).toEqual([
+    expect(body.entries.map((e: { category: string }) => e.category).sort((a: string, b: string) => a.localeCompare(b))).toEqual([
       "hcs_answer_fee",
       "oracle7_quote",
       "x402_sale",

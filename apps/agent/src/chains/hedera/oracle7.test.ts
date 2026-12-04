@@ -110,7 +110,7 @@ describe("createPriceSourceFetcher", () => {
   it("combines four free sources and the paid oracle7 sample", async () => {
     const { source } = setup();
     const { samples, failedSources } = await createPriceSourceFetcher(source, fakeFetch)("HBAR-USDC");
-    expect(samples.map((s) => s.source).sort()).toEqual(["coinbase", "kraken", "okx", "oracle7", "saucerswap"]);
+    expect(samples.map((s) => s.source).sort((a, b) => a.localeCompare(b))).toEqual(["coinbase", "kraken", "okx", "oracle7", "saucerswap"]);
     expect(samples.find((s) => s.source === "oracle7")?.costGroupId).toBeDefined();
     expect(failedSources).toEqual([]);
   });

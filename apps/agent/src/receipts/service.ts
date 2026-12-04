@@ -4,6 +4,7 @@ import { type AnswerSigner, type Hex, canonicalJson, hashPayload, verifyAnswerSi
 import type { QuorumEvaluation } from "../quorum/types.js";
 import type { SignalEvaluation } from "../signal/types.js";
 import type { ReceiptFilter, ReceiptHcs, ReceiptPayment, ReceiptsStore, StoredReceipt } from "../storage/receipts-db.js";
+import { parseJson, tryParseJson } from "../util/json.js";
 
 export const PRICE_ENDPOINT = "/v1/price";
 export const SIGNAL_ENDPOINT = "/v1/signal";
@@ -104,7 +105,7 @@ const payloadSchema = z.object({
 });
 
 export function parsePricePayload(payloadJson: string) {
-  return payloadSchema.parse(JSON.parse(payloadJson));
+  return payloadSchema.parse(parseJson(payloadJson));
 }
 
 const signalPayloadSchema = z.object({
@@ -123,17 +124,11 @@ const signalPayloadSchema = z.object({
 });
 
 export function parseSignalPayload(payloadJson: string) {
-  return signalPayloadSchema.parse(JSON.parse(payloadJson));
+  return signalPayloadSchema.parse(parseJson(payloadJson));
 }
 
 function parseEnvelope(message: string) {
-  let json: unknown = null;
-  try {
-    json = JSON.parse(message);
-  } catch {
-    json = null;
-  }
-  return envelopeSchema.safeParse(json).data;
+  return envelopeSchema.safeParse(tryParseJson(message)).data;
 }
 
 export function createReceiptService(deps: ReceiptServiceDeps): ReceiptService {
@@ -232,7 +227,7 @@ export function createReceiptService(deps: ReceiptServiceDeps): ReceiptService {
       const receipt = store.getById(id);
       if (!receipt) return undefined;
       const { payloadHashMatches, signatureValid } = await verifyAnswerSignature({
-        payload: JSON.parse(receipt.payloadJson),
+        payload: parseJson(receipt.payloadJson),
         payloadHash: receipt.payloadHash as Hex,
         signature: receipt.signature as Hex,
         signerAddress: receipt.signerAddress as Hex,

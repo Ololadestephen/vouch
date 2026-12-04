@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { FailedSource, RawPriceSample, SupportedPair } from "./types.js";
+import { parseJson } from "../util/json.js";
 
 const SOURCE_TIMEOUT_MS = 4000;
 
@@ -64,7 +65,7 @@ async function fetchOne(
     const response = await fetchImpl(definition.url, { signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const text = await response.text();
-    const value = definition.extract(JSON.parse(text));
+    const value = definition.extract(parseJson(text));
     if (!Number.isFinite(value) || value <= 0) throw new Error("no valid price in response");
     const sourceHash = `0x${createHash("sha256").update(text).digest("hex")}`;
     return { source: definition.name, value, fetchedAt, sourceHash };

@@ -10,7 +10,7 @@ export function canonicalJson(value: unknown): string {
     const record = value as Record<string, unknown>;
     const entries = Object.keys(record)
       .filter((key) => record[key] !== undefined)
-      .sort()
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
       .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`);
     return `{${entries.join(",")}}`;
   }

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { STANCES, type ClassifierUsage } from "../types.js";
 import { type ClassifierCostEvent, type HeadlineClassifier, failure, formatHeadlinesPrompt } from "./types.js";
+import { parseJson } from "../../util/json.js";
 
 export type ModelTokenRates = { inputPerMtok: number; outputPerMtok: number };
 
@@ -91,7 +92,7 @@ export type NearAiOptions = {
 
 function extractJson(content: string): unknown {
   const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(content);
-  return JSON.parse((fenced?.[1] ?? content).trim());
+  return parseJson((fenced?.[1] ?? content).trim());
 }
 
 export function createNearAiClassifier(options: NearAiOptions): HeadlineClassifier {
