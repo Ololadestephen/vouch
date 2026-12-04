@@ -14,7 +14,8 @@
     "desloppify": "desloppify scan",
     "keygen": "pnpm --filter @vouch/agent keygen",
     "bootstrap:hedera": "pnpm --filter @vouch/agent bootstrap:hedera",
-    "test:x402": "pnpm --filter @vouch/agent test:x402"
+    "test:x402": "pnpm --filter @vouch/agent test:x402",
+    "smoke:remote": "pnpm --filter @vouch/agent smoke:remote"
   },
   "devDependencies": {
     "@types/node": "22.20.7",

@@ -6,6 +6,11 @@ primary_region = "iad"
 
 [env]
   PORT = "4021"
+  SQLITE_PATH = "/data/vouch.sqlite"
+
+[[mounts]]
+  source = "vouch_data"
+  destination = "/data"
 
 [http_service]
   internal_port = 4021

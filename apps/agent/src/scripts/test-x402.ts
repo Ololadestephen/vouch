@@ -1,11 +1,9 @@
 import { runX402Flow } from "../chains/hedera/x402-flow.js";
 import { loadConfig } from "../config.js";
+import { consoleCheck } from "./console-check.js";
 
 try {
-  const { answer, ledger, ...result } = await runX402Flow(loadConfig(), (condition, message) => {
-    if (!condition) throw new Error(message);
-    console.log(`ok: ${message}`);
-  });
+  const { answer, ledger, ...result } = await runX402Flow(loadConfig(), consoleCheck);
   console.log(`\nSettled: ${result.transactionId}`);
   console.log(result.hashScanUrl);
   console.log(`Buyer USDC atomic: ${result.buyerBalanceBefore} -> ${result.buyerBalanceAfter}`);

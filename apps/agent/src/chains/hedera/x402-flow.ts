@@ -1,12 +1,9 @@
 import { serve } from "@hono/node-server";
-import { PrivateKey } from "@hiero-ledger/sdk";
 import { x402Client, x402HTTPClient } from "@x402/core/client";
-import { wrapFetchWithPayment } from "@x402/fetch";
-import { ExactHederaScheme } from "@x402/hedera/exact/client";
-import { createClientHederaSigner } from "@x402/hedera";
 import type { AddressInfo } from "node:net";
 import type { AgentConfig } from "../../config.js";
 import { createAgentRuntime } from "../../runtime.js";
+import { createBuyerClient } from "./buyer.js";
 import { hashScanTxUrl, waitForTopicMessage, waitForTransaction } from "./client.js";
 import { type Check, type LedgerProof, verifyLedgerAndBooks } from "./ledger-proof.js";
 
@@ -95,11 +92,8 @@ export async function runX402Flow(config: AgentConfig, check: Check): Promise<X4
       "bazaar extension declared",
     );
 
-    const signer = createClientHederaSigner(buyerAccountId, PrivateKey.fromStringECDSA(buyerPrivateKey), {
-      network: config.network,
-    });
-    const httpClient = new x402HTTPClient(new x402Client().register("hedera:*", new ExactHederaScheme(signer)));
-    const paid = await wrapFetchWithPayment(fetch, httpClient)(url);
+    const { httpClient, payFetch } = createBuyerClient(config);
+    const paid = await payFetch(url);
     check(paid.status === 200, `paid request returns HTTP 200 (got ${paid.status})`);
 
     const answer = (await paid.json()) as PaidAnswer;
