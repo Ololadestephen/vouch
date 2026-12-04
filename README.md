@@ -52,6 +52,7 @@ All on Hedera testnet:
 - Seed deposit, 20 HBAR on 2026-12-04 09:36:51 UTC (the only top-up): https://hashscan.io/testnet/transaction/0.0.2-1796377005-271750865
 - HCS `answers` topic `0.0.11726423`: https://hashscan.io/testnet/topic/0.0.11726423
 - HCS `ledger` topic `0.0.11726426`: https://hashscan.io/testnet/topic/0.0.11726426
+- Settled M1 x402 payment, 0.001 USDC from the test buyer `0.0.11726409` to the agent via Blocky402: https://hashscan.io/testnet/transaction/0.0.7162784-1796377493-046854349
 
 ## AI use disclosure
 
