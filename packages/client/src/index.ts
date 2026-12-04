@@ -1,19 +1,71 @@
-export type PriceStatus = "AGREED" | "DISPUTED" | "PENDING";
+export type SupportedPair = "HBAR-USDC" | "BTC-USD";
 
-export type PriceResponse = {
-  pair: string;
+export type PriceStatus = "AGREED" | "DISPUTED";
+
+export type PriceSource = {
+  source: string;
+  value: number;
+  fetchedAt: string;
+  sourceHash: string;
+  deviationPct: number;
+  outlier: boolean;
+};
+
+export type FailedPriceSource = { source: string; error: string; fetchedAt: string };
+
+export type HcsProof = {
+  topicId: string;
+  sequenceNumber: number;
+  transactionId: string;
+  hashScanTxUrl: string;
+  hashScanTopicUrl: string;
+  mirrorMessageUrl: string;
+};
+
+export type ReceiptResponse = {
+  receiptId: string;
+  endpoint: string;
+  pair: SupportedPair;
+  price: number;
   status: PriceStatus;
-  price: number | null;
-  stub?: boolean;
-  milestone?: string;
-  notice?: string;
+  spreadPct: number;
+  tolerancePct: number;
+  sources: PriceSource[];
+  failedSources: FailedPriceSource[];
   timestamp: string;
+  payloadHash: string;
+  signature: string;
+  signerAddress: string;
+  chain: string;
+  hcs: HcsProof | null;
+  receiptUrl: string;
+  createdAt?: string;
+  payloadJson?: string;
+  payment?: {
+    paymentTxId: string;
+    buyerAccountId: string | null;
+    priceAtomic: string | null;
+    asset: string | null;
+    hashScanTxUrl: string;
+  } | null;
+};
+
+export type PriceResponse = ReceiptResponse & { priceAtomic: string; asset: string };
+
+export type ReceiptVerifyResponse = {
+  receiptId: string;
+  valid: boolean;
+  checks: { payloadHashMatches: boolean; signatureValid: boolean; hcsMessageMatches: boolean };
+  hcsConsensusTimestamp: string | null;
+  mirrorMessageUrl: string | null;
+  hashScanTopicUrl: string | null;
 };
 
 export type HealthResponse = {
   status: "ok";
   milestone: string;
   network: string;
+  supportedPairs: SupportedPair[];
   agentAccountId: string | null;
   usdcTokenId: string;
   priceUsdcAtomic: string;
@@ -39,12 +91,24 @@ export class VouchClient {
     return `${this.baseUrl}/v1/price?pair=${encodeURIComponent(pair)}`;
   }
 
+  receiptUrl(id: string): string {
+    return `${this.baseUrl}/v1/receipt/${encodeURIComponent(id)}`;
+  }
+
   getHealth(): Promise<HealthResponse> {
     return this.getJson<HealthResponse>(`${this.baseUrl}/health`);
   }
 
   getPrice(pair: string): Promise<PriceResponse> {
     return this.getJson<PriceResponse>(this.priceUrl(pair));
+  }
+
+  getReceipt(id: string): Promise<ReceiptResponse> {
+    return this.getJson<ReceiptResponse>(this.receiptUrl(id));
+  }
+
+  verifyReceipt(id: string): Promise<ReceiptVerifyResponse> {
+    return this.getJson<ReceiptVerifyResponse>(`${this.receiptUrl(id)}/verify`);
   }
 
   private async getJson<T>(url: string): Promise<T> {

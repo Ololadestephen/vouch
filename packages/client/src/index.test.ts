@@ -17,11 +17,20 @@ describe("VouchClient", () => {
   });
 
   it("parses a price response", async () => {
-    const { calls, impl } = fakeFetch({ pair: "BTC-USD", status: "PENDING", price: null, timestamp: "t" });
+    const { calls, impl } = fakeFetch({ pair: "BTC-USD", status: "AGREED", price: 100000, timestamp: "t" });
     const client = new VouchClient({ baseUrl: "http://x", fetch: impl });
     const price = await client.getPrice("BTC-USD");
-    expect(price.price).toBeNull();
+    expect(price.price).toBe(100000);
     expect(calls).toEqual(["http://x/v1/price?pair=BTC-USD"]);
+  });
+
+  it("builds receipt URLs and fetches receipts and verifications", async () => {
+    const { calls, impl } = fakeFetch({ receiptId: "abc", valid: true });
+    const client = new VouchClient({ baseUrl: "http://x", fetch: impl });
+    expect(client.receiptUrl("a b")).toBe("http://x/v1/receipt/a%20b");
+    expect((await client.getReceipt("abc")).receiptId).toBe("abc");
+    expect((await client.verifyReceipt("abc")).valid).toBe(true);
+    expect(calls).toEqual(["http://x/v1/receipt/abc", "http://x/v1/receipt/abc/verify"]);
   });
 
   it("reads health", async () => {

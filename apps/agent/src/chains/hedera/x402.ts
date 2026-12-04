@@ -1,10 +1,13 @@
 import { paymentMiddleware, x402ResourceServer } from "@x402/hono";
-import { HTTPFacilitatorClient } from "@x402/core/server";
-import { x402HTTPClient } from "@x402/core/client";
+import { HTTPFacilitatorClient, type HTTPRequestContext } from "@x402/core/server";
+import type { x402HTTPClient } from "@x402/core/client";
 import type { SettleResponse } from "@x402/core/types";
 import { bazaarResourceServerExtension, declareDiscoveryExtension } from "@x402/extensions/bazaar";
 import { ExactHederaScheme } from "@x402/hedera/exact/server";
 import type { MiddlewareHandler } from "hono";
+import { SUPPORTED_PAIRS } from "../../quorum/types.js";
+
+export type ResolvedPrice = { amount: string; asset: string };
 
 export type HederaX402Options = {
   blocky402Url: string;
@@ -12,6 +15,7 @@ export type HederaX402Options = {
   usdcTokenId: string;
   priceUsdcAtomic: string;
   network: "hedera:testnet";
+  resolvePrice?: (context: HTTPRequestContext) => Promise<ResolvedPrice>;
 };
 
 export const PRICE_ROUTE = "GET /v1/price";
@@ -20,15 +24,22 @@ export const PRICE_DESCRIPTION = "Verified multi-source market price feed for AI
 
 const priceOutputSchema = {
   properties: {
-    pair: { type: "string" },
-    status: { type: "string", enum: ["AGREED", "DISPUTED", "PENDING"] },
-    price: { type: ["number", "null"] },
-    stub: { type: "boolean" },
-    milestone: { type: "string" },
-    notice: { type: "string" },
+    receiptId: { type: "string" },
+    pair: { type: "string", enum: [...SUPPORTED_PAIRS] },
+    price: { type: "number" },
+    status: { type: "string", enum: ["AGREED", "DISPUTED"] },
+    spreadPct: { type: "number" },
+    tolerancePct: { type: "number" },
+    sources: { type: "array" },
+    failedSources: { type: "array" },
     timestamp: { type: "string" },
+    payloadHash: { type: "string" },
+    signature: { type: "string" },
+    signerAddress: { type: "string" },
+    hcs: { type: "object" },
+    receiptUrl: { type: "string" },
   },
-  required: ["pair", "status", "price", "timestamp"],
+  required: ["receiptId", "pair", "price", "status", "sources", "payloadHash", "signature", "hcs"],
 };
 
 export function createHederaX402Middleware(options: HederaX402Options): MiddlewareHandler {
@@ -36,6 +47,7 @@ export function createHederaX402Middleware(options: HederaX402Options): Middlewa
   const resourceServer = new x402ResourceServer(facilitator)
     .register("hedera:*", new ExactHederaScheme())
     .registerExtension(bazaarResourceServerExtension);
+  const staticPrice: ResolvedPrice = { amount: options.priceUsdcAtomic, asset: options.usdcTokenId };
 
   return paymentMiddleware(
     {
@@ -44,7 +56,7 @@ export function createHederaX402Middleware(options: HederaX402Options): Middlewa
           scheme: "exact",
           network: options.network,
           payTo: options.agentAccountId,
-          price: { amount: options.priceUsdcAtomic, asset: options.usdcTokenId },
+          price: options.resolvePrice ?? staticPrice,
         },
         description: PRICE_DESCRIPTION,
         mimeType: "application/json",
@@ -52,20 +64,16 @@ export function createHederaX402Middleware(options: HederaX402Options): Middlewa
           input: { pair: "HBAR-USDC" },
           inputSchema: {
             properties: {
-              pair: { type: "string", pattern: "^[A-Z0-9]+-[A-Z0-9]+$", description: "Trading pair, e.g. HBAR-USDC" },
+              pair: { type: "string", enum: [...SUPPORTED_PAIRS], description: "Trading pair" },
+              toleranceBps: {
+                type: "integer",
+                minimum: 1,
+                maximum: 1000,
+                description: "Agreement tolerance in basis points (default 50)",
+              },
             },
           },
-          output: {
-            example: {
-              pair: "HBAR-USDC",
-              status: "PENDING",
-              price: null,
-              stub: true,
-              milestone: "M1",
-              timestamp: "2026-01-01T00:00:00.000Z",
-            },
-            schema: priceOutputSchema,
-          },
+          output: { schema: priceOutputSchema },
         }),
       },
     },

@@ -7,6 +7,7 @@ import {
   Status,
   TokenAssociateTransaction,
 } from "@hiero-ledger/sdk";
+import type { AnswerHcsEnvelope, AnswersPublisher } from "../../receipts/service.js";
 import { hashScanTxUrl } from "./client.js";
 
 export type TopicCreated = { topicId: string; transactionId: string; hashScanUrl: string };
@@ -73,4 +74,13 @@ export async function associateHtsToken(
 function isAlreadyAssociated(error: unknown): boolean {
   const status = (error as { status?: Status }).status;
   return status?.toString() === Status.TokenAlreadyAssociatedToAccount.toString();
+}
+
+export function createHederaAnswersPublisher(client: Client, topicId: string): AnswersPublisher {
+  return {
+    async publishAnswer(envelope: AnswerHcsEnvelope) {
+      const { sequenceNumber, transactionId } = await submitHcsMessage(client, topicId, JSON.stringify(envelope));
+      return { topicId, sequenceNumber, transactionId };
+    },
+  };
 }

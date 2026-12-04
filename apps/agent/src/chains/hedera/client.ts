@@ -74,6 +74,43 @@ export async function waitForTransaction(
   }
 }
 
+export function mirrorTopicMessageUrl(mirrorUrl: string, topicId: string, sequenceNumber: number): string {
+  return `${mirrorUrl}/api/v1/topics/${topicId}/messages/${sequenceNumber}`;
+}
+
+export type TopicMessage = { message: string; consensusTimestamp: string; sequenceNumber: number };
+
+export async function fetchTopicMessage(
+  mirrorUrl: string,
+  topicId: string,
+  sequenceNumber: number,
+): Promise<TopicMessage | undefined> {
+  const body = await mirrorGet<{ message: string; consensus_timestamp: string; sequence_number: number }>(
+    mirrorUrl,
+    `/api/v1/topics/${topicId}/messages/${sequenceNumber}`,
+  );
+  if (!body) return undefined;
+  return {
+    message: Buffer.from(body.message, "base64").toString("utf8"),
+    consensusTimestamp: body.consensus_timestamp,
+    sequenceNumber: body.sequence_number,
+  };
+}
+
+export async function waitForTopicMessage(
+  mirrorUrl: string,
+  topicId: string,
+  sequenceNumber: number,
+  attempts = 20,
+  intervalMs = 2000,
+): Promise<TopicMessage | undefined> {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const message = await fetchTopicMessage(mirrorUrl, topicId, sequenceNumber);
+    if (message) return message;
+    await setTimeout(intervalMs);
+  }
+}
+
 export function hashScanTxUrl(transactionId: string): string {
   return `${HASHSCAN_BASE}/transaction/${toMirrorTransactionId(transactionId)}`;
 }

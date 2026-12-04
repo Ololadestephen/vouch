@@ -63,12 +63,21 @@ Paid endpoints (x402, USDC on Hedera, settled through the Blocky402 facilitator)
 | `GET /v1/price?pair=HBAR-USDC` | Median price, per-source values, spread, `status: agreed \| disputed` | 3+ sources, at least 2 within the tolerance (default 0.5%) |
 | `GET /v1/signal?asset=HBAR` | News stance (`bullish \| bearish \| neutral`), headlines with source hashes, confidence | 3 headline feeds; 3 different models classify; 2 of 3 must agree |
 
+Supported pairs in M2 are `HBAR-USDC` and `BTC-USD` only (BTC serves the Tachi lane; ETH and SOL are dropped). Unsupported pairs return `400` before any payment is requested.
+
 Free endpoints: `GET /v1/receipt/:id` (verify a past answer: signature, HCS sequence number, HashScan link), `GET /v1/books` (live P&L), `GET /.well-known/agent.json` (A2A agent card), `GET /.well-known/ucp` (Universal Commerce Protocol discovery profile).
 
 Every paid answer:
 1. Signed by the agent's ECDSA key, over the payload plus a timestamp.
 2. Its hash is written to the HCS `answers` topic, and its receipt id is returned.
 3. Disputed answers are still returned, but at a lower price, and flagged so buyers can choose not to act on them.
+
+## Stephen's decisions (Dec 4)
+
+1. Supported pairs: `HBAR-USDC` and `BTC-USD` only.
+2. Hedera testnet and Sepolia for the entire build. No mainnet run.
+3. M3.5 (after the M3 gate): deploy `apps/agent` to Fly.io, with Stephen's approval at the M3 gate, so other teams' agents can pay it. One settled call makes Blocky402 Bazaar index the public URL. The repo stays private and `apps/web` stays undeployed. M5 Discord outreach starts the same day.
+4. M4 `/v1/signal`: TypeSafe's Jev (`POST /v1/systemone`, key from `console.typesafe.ai`) is one of the 3 headline classifiers, using its probability as confidence. Each Jev call is logged as a cost in the HCS ledger.
 
 ## Money model (the books)
 
@@ -145,7 +154,7 @@ Every paid answer:
 - **Live paid Hedera mainnet x402 seller (if mainnet stretch)**: Agent Weather (`https://api.agentweather.io/v1/util/id-mint`, `payTo: 0.0.10963430`, USDC `0.0.456858` or HBAR `0.0.0` via Blocky402 mainnet).
 - **Probed & unavailable**: `x402router-gateway.vercel.app` (`/v1/*` and `/api/*` return 404); `gw.rentanllm.xyz` (responds on `hedera:testnet` USDC `0.0.429274`, but `sellers_online: 0`); `bazaar-shop.haw.blockydevs.dev/api/fortune` (requires unsupported experimental `transferExecutor`).
 - **Live verified free price sources (no API key)**:
-  - Pyth Hermes (`https://hermes.pyth.network/v2/updates/price/latest`): `HBAR/USD` (`3728e591097635310e6341af53db8b7ee42da9b3a8d918f9463ce9cca886dfbd`), `BTC/USD` (`e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43`).
+  - Pyth Hermes (`https://hermes.pyth.network/v2/updates/price/latest`, **now returns HTTP 401 as of Dec 4 and is not used; replaced by keyless OKX `https://www.okx.com/api/v5/market/ticker?instId=HBAR-USDT` / `BTC-USDT`**): `HBAR/USD` (`3728e591097635310e6341af53db8b7ee42da9b3a8d918f9463ce9cca886dfbd`), `BTC/USD` (`e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43`).
   - Coinbase Spot (`https://api.coinbase.com/v2/prices/HBAR-USD/spot`), Kraken Ticker (`https://api.kraken.com/0/public/Ticker?pair=HBARUSD`), SaucerSwap API (`https://api.saucerswap.finance/tokens/0.0.1456986`), CoinGecko (`https://api.coingecko.com/api/v3/simple/price`).
 
 ### 7. UCP and Hedera agent directories
@@ -178,9 +187,10 @@ Because the confirmed submission deadline is **Sun Dec 6, 12:00 pm EST** (not De
 |---|---|---|---|
 | M0 | Fri Dec 4 (done) | **Plan agent**: verified deadline, Blocky402 v2 flow, testnet USDC `0.0.429274`, Hedera ERC-8004 `0.0.7919997`, ENSIP-25/26/31 formats, live paid x402 sellers (`oracle7.lien.eth`), UCP & directories, and Tachi Signet details. Committed into `PLAN.md`. | Stephen approves the compressed plan, confirms Testnet vs Mainnet budget, and provides/funds test wallets. |
 | M1 | Fri Dec 4 | Monorepo (`apps/agent`, `apps/web`, `packages/client`) on Node 22 + pnpm + vitest + desloppify, agent ECDSA account associated with USDC `0.0.429274`, HCS `answers` and `ledger` topics, one paid `/v1/price` behind Blocky402 x402 v2 with `bazaar` discovery metadata | A real testnet x402 payment settles and shows on HashScan; desloppify clean. |
-| M2 | Fri Dec 4 | Quorum price engine (Pyth Hermes + Coinbase + Kraken + SaucerSwap; 3+ sources, 0.5% tolerance, median + outlier flagging), ECDSA signing, SQLite index + HCS `answers` topic receipts, `GET /v1/receipt/:id` | Unit tests pass (including disputed case & pricing); a receipt verifies against HCS. |
+| M2 | Fri Dec 4 | Quorum price engine (HBAR-USDC: Coinbase + Kraken + OKX + SaucerSwap; BTC-USD: Coinbase + Kraken + OKX + CoinGecko; Pyth Hermes dropped because `/v2/updates/price/latest` returns HTTP 401; 3+ sources, 0.5% tolerance, median + outlier flagging), ECDSA signing, SQLite index + HCS `answers` topic receipts, `GET /v1/receipt/:id` | Unit tests pass (including disputed case & pricing); a receipt verifies against HCS. |
 | M3 | Fri Dec 4 | Cost side: agent buys live `oracle7.lien.eth` data over x402 on Hedera testnet (with HBAR spend controls); HCS `ledger` events; `GET /v1/books` (separating `BUILDER_ACCOUNTS` from outside revenue); adaptive pricing loop | Ledger shows both revenue and cost transactions on HashScan; ledger math tests pass. |
-| M4 | Sat Dec 5 (AM) | Lean `GET /v1/signal?asset=HBAR` (3 RSS/public headline feeds, 3 free OpenRouter models or deterministic fallback + 2-of-3 quorum vote, source hashes). *Cut or defer to post-M6 if behind schedule.* | Tests pass. Each answer has source hashes and HCS receipt. |
+| M3.5 | Fri Dec 4 – Sat Dec 5 (after M3 gate) | Deploy `apps/agent` to Fly.io (Stephen approves at the M3 gate), trigger one settled call so Blocky402 Bazaar indexes the public URL. Repo stays private, `apps/web` stays undeployed. Start M5 Discord outreach the same day. | Public agent URL answers a paid call from an outside wallet and shows in the Bazaar. |
+| M4 | Sat Dec 5 (AM) | Lean `GET /v1/signal?asset=HBAR` (3 RSS/public headline feeds; 3 classifiers, one of them TypeSafe Jev via `POST /v1/systemone` with its probability as confidence, logged as an HCS ledger cost; 2-of-3 quorum vote, source hashes). *Cut or defer to post-M6 if behind schedule.* | Tests pass. Each answer has source hashes and HCS receipt. |
 | M5 | Sat Dec 5 (AM–midday) | `packages/client` 3-line buyer SDK + MCP server, `/.well-known/agent.json`, `/.well-known/ucp`, listings in Blocky402 Bazaar + HOL Registry Broker (HCS-14) + AgentBazaar. Outreach to Smartest DeFi teams in ETHGlobal & Hedera Discords starts immediately. | An outside wallet can buy a call by following the docs alone. Vouch shows up in at least one live directory. |
 | M6 | Sat Dec 5 (PM) | Identity: ERC-8004 registration on Hedera testnet (`0.0.7919997`), plus ENSv2 name on Sepolia with ENSIP-25 (`agent-registration`), ENSIP-26 (`agent-context`, `agent-endpoint[*]`), ENSIP-31 (ENSIP-24 `payment-preference`), and EAC role delegation. | ENS name resolves on Sepolia via Universal Resolver and points to the Vouch endpoint + ERC-8004 ID. |
 | M7 | Sat Dec 5 (PM–evening) | Focused Next.js web app per DESIGN.md (prioritize demo-critical screens: `/` Overview KPIs + live feed + Try It, `/receipts/:id` browser Verify flow, `/books` P&L chart + HashScan table, plus concise `/receipts`, `/docs`, `/agent`). | Every number on screen is real and links to a HashScan, HCS, or ENS proof. |

@@ -1,4 +1,5 @@
 import { config as loadDotenv } from "dotenv";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
@@ -39,6 +40,7 @@ const envSchema = z.object({
   HCS_LEDGER_TOPIC_ID: optionalEntityId,
   ENS_NAME: optionalString,
   ERC8004_AGENT_ID: optionalString,
+  SQLITE_PATH: z.string().min(1).default("data/vouch.sqlite"),
 });
 
 export type AgentConfig = {
@@ -60,6 +62,7 @@ export type AgentConfig = {
   hcsLedgerTopicId?: string;
   ensName?: string;
   erc8004AgentId?: string;
+  sqlitePath: string;
 };
 
 export function parseConfig(env: Record<string, string | undefined>): AgentConfig {
@@ -91,6 +94,7 @@ export function parseConfig(env: Record<string, string | undefined>): AgentConfi
     hcsLedgerTopicId: e.HCS_LEDGER_TOPIC_ID,
     ensName: e.ENS_NAME,
     erc8004AgentId: e.ERC8004_AGENT_ID,
+    sqlitePath: e.SQLITE_PATH === ":memory:" ? e.SQLITE_PATH : resolve(REPO_ROOT, e.SQLITE_PATH),
   };
 }
 
