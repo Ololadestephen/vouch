@@ -9,14 +9,29 @@ function value(row: ReceiptRow): string {
   return row.price === undefined ? "n/a" : formatPrice(row.price);
 }
 
-export function LiveFeed({ receipts, builders }: { receipts: ReceiptRow[] | null; builders: Set<string> }) {
+function paidCell(row: ReceiptRow, paid: number | null) {
+  if (paid === null) return "unpaid";
+  return row.payment ? <a href={row.payment.hashScanTxUrl}>{paid.toFixed(6)}</a> : paid.toFixed(6);
+}
+
+export function LiveFeed({
+  receipts,
+  builders,
+  title = "Live answers",
+  emptyText = "No paid calls yet",
+}: {
+  receipts: ReceiptRow[] | null;
+  builders: Set<string>;
+  title?: string;
+  emptyText?: string;
+}) {
   return (
     <section className="card">
-      <h2>Live answers</h2>
+      <h2>{title}</h2>
       {receipts === null ? (
         <p className="muted">The agent is unreachable right now, so the feed is unavailable.</p>
       ) : receipts.length === 0 ? (
-        <p className="muted">No paid calls yet</p>
+        <p className="muted">{emptyText}</p>
       ) : (
         <div className="scroll">
           <table>
@@ -49,7 +64,7 @@ export function LiveFeed({ receipts, builders }: { receipts: ReceiptRow[] | null
                       {shortAccount(buyer)}
                       {buyer && builders.has(buyer) ? <span className="tag">builder</span> : null}
                     </td>
-                    <td className="num">{paid === null ? "unpaid" : paid.toFixed(6)}</td>
+                    <td className="num">{paidCell(row, paid)}</td>
                     <td>
                       <Link href={`/receipts/${row.receiptId}`}>receipt →</Link>
                     </td>

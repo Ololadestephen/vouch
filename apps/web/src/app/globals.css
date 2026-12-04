@@ -387,3 +387,116 @@ nav.top {
     width: 100%;
   }
 }
+
+.wrap-text {
+  white-space: normal;
+  min-width: 200px;
+}
+
+tr.outlier td {
+  color: var(--warning);
+}
+
+.value-big {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  margin-right: 8px;
+}
+
+.proof {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+.proof dt {
+  color: var(--muted);
+}
+
+.proof dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.feed-hash {
+  margin-right: 16px;
+}
+
+.verify {
+  margin-top: 16px;
+}
+
+.verify-button,
+.filters button {
+  padding: 8px 16px;
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.checks {
+  margin: 16px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.check.ok span {
+  color: var(--accent);
+}
+
+.check.fail span {
+  color: var(--danger);
+}
+
+.banner {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.banner.ok {
+  color: var(--accent);
+}
+
+.banner.fail {
+  color: var(--danger);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.filters label,
+.filters .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.filters select,
+.filters input {
+  padding: 6px 10px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.filters .field label {
+  color: var(--muted);
+  font-size: 12px;
+}

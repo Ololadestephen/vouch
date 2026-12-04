@@ -1,3 +1,5 @@
+import type { ReceiptDetail } from "./receipt-types";
+
 export const AGENT_URL = (process.env.NEXT_PUBLIC_AGENT_URL ?? "https://usevouch.fly.dev").replace(/\/+$/, "");
 
 export const HASHSCAN = "https://hashscan.io/testnet";
@@ -57,9 +59,18 @@ async function getJson<T>(path: string): Promise<T | null> {
 
 export const getHealth = () => getJson<Health>("/health");
 export const getBooks = () => getJson<Books>("/v1/books");
-export const getReceipts = async (limit = 15) =>
-  (await getJson<{ receipts: ReceiptRow[] }>(`/v1/receipts?limit=${limit}`))?.receipts ?? null;
-export const getReceipt = (id: string) => getJson<ReceiptRow & Record<string, unknown>>(`/v1/receipt/${encodeURIComponent(id)}`);
+export type ReceiptFilters = { endpoint?: string; status?: string; buyer?: string; limit?: number };
+
+export async function getReceipts(filters: ReceiptFilters = {}): Promise<ReceiptRow[] | null> {
+  const params = new URLSearchParams({ limit: String(filters.limit ?? 15) });
+  for (const key of ["endpoint", "status", "buyer"] as const) {
+    const value = filters[key];
+    if (value) params.set(key, value);
+  }
+  return (await getJson<{ receipts: ReceiptRow[] }>(`/v1/receipts?${params}`))?.receipts ?? null;
+}
+
+export const getReceipt = (id: string) => getJson<ReceiptDetail>(`/v1/receipt/${encodeURIComponent(id)}`);
 export const getIdentity = () => getJson<Record<string, unknown>>("/v1/identity");
 
 export function formatUsd(value: number): string {

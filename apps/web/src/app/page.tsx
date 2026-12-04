@@ -6,7 +6,7 @@ import { AGENT_URL, getBooks, getReceipts } from "../lib/api";
 export const dynamic = "force-dynamic";
 
 export default async function Overview() {
-  const [books, receipts] = await Promise.all([getBooks(), getReceipts(15)]);
+  const [books, receipts] = await Promise.all([getBooks(), getReceipts({ limit: 15 })]);
   const builders = new Set(books?.entries.filter((entry) => entry.isBuilder).map((entry) => entry.counterparty));
 
   return (
