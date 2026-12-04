@@ -1,242 +1,63 @@
-export type SupportedPair = "HBAR-USDC" | "BTC-USD";
+import { PrivateKey } from "@hiero-ledger/sdk";
+import { x402Client, x402HTTPClient } from "@x402/core/client";
+import { wrapFetchWithPayment } from "@x402/fetch";
+import { createClientHederaSigner } from "@x402/hedera";
+import { ExactHederaScheme } from "@x402/hedera/exact/client";
+import type {
+  BooksResponse,
+  HealthResponse,
+  PriceResponse,
+  ReceiptResponse,
+  ReceiptVerifyResponse,
+  SignalAsset,
+  SignalResponse,
+  SupportedPair,
+} from "./types.js";
 
-export type PriceStatus = "AGREED" | "DISPUTED";
+export type * from "./types.js";
 
-export type PriceSource = {
-  source: string;
-  value: number;
-  fetchedAt: string;
-  sourceHash: string;
-  deviationPct: number;
-  outlier: boolean;
-};
-
-export type FailedPriceSource = { source: string; error: string; fetchedAt: string };
-
-export type HcsProof = {
-  topicId: string;
-  sequenceNumber: number;
-  transactionId: string;
-  hashScanTxUrl: string;
-  hashScanTopicUrl: string;
-  mirrorMessageUrl: string;
-};
-
-export type ReceiptResponse = {
-  receiptId: string;
-  endpoint: string;
-  pair: SupportedPair;
-  price: number;
-  status: PriceStatus;
-  spreadPct: number;
-  tolerancePct: number;
-  sources: PriceSource[];
-  failedSources: FailedPriceSource[];
-  timestamp: string;
-  payloadHash: string;
-  signature: string;
-  signerAddress: string;
-  chain: string;
-  hcs: HcsProof | null;
-  receiptUrl: string;
-  createdAt?: string;
-  payloadJson?: string;
-  payment?: {
-    paymentTxId: string;
-    buyerAccountId: string | null;
-    priceAtomic: string | null;
-    asset: string | null;
-    hashScanTxUrl: string;
-  } | null;
-};
-
-export type SignalStance = "bullish" | "bearish" | "neutral";
-
-export type SignalAsset = "HBAR" | "BTC";
-
-export type SignalVote = {
-  classifier: string;
-  provider: "typesafe" | "nearai";
-  model: string;
-  stance: SignalStance;
-  reason: string;
-  probability: number | null;
-  probabilities?: Partial<Record<SignalStance, number>>;
-  usage: { inputTokens: number; outputTokens: number };
-  costUsd: number;
-  costGroupId?: string;
-  evaluatedAt: string;
-};
-
-export type SignalHeadline = {
-  feed: string;
-  title: string;
-  link: string;
-  publishedAt: string | null;
-  headlineHash: string;
-};
-
-export type SignalResponse = {
-  receiptId: string;
-  endpoint: "/v1/signal";
-  asset: SignalAsset;
-  stance: SignalStance;
-  status: PriceStatus;
-  confidence: number;
-  confidenceSource: "jev" | "vote_ratio";
-  agreementCount: number;
-  totalVotes: number;
-  headlines: SignalHeadline[];
-  feeds: { feed: string; url: string; fetchedAt: string; sourceHash: string; itemCount: number }[];
-  failedFeeds: FailedPriceSource[];
-  votes: SignalVote[];
-  failedClassifiers: FailedPriceSource[];
-  timestamp: string;
-  payloadHash: string;
-  signature: string;
-  signerAddress: string;
-  chain: string;
-  hcs: HcsProof | null;
-  receiptUrl: string;
-  priceAtomic: string;
-  assetToken: string;
-};
-
-export type PriceResponse = ReceiptResponse & { priceAtomic: string; asset: string };
-
-export type ReceiptVerifyResponse = {
-  receiptId: string;
-  valid: boolean;
-  checks: { payloadHashMatches: boolean; signatureValid: boolean; hcsMessageMatches: boolean };
-  hcsConsensusTimestamp: string | null;
-  mirrorMessageUrl: string | null;
-  hashScanTopicUrl: string | null;
-};
-
-export type HealthResponse = {
-  status: "ok";
-  milestone: string;
-  network: string;
-  supportedPairs: SupportedPair[];
-  agentAccountId: string | null;
-  usdcTokenId: string;
-  priceUsdcAtomic: string;
-  hcsAnswersTopicId: string | null;
-  hcsLedgerTopicId: string | null;
-};
-
-export type BooksResponse = {
-  network: string;
-  agentAccountId: string;
-  hcsLedgerTopicId: string;
-  hcsLedgerTopicUrl: string;
-  seed: {
-    txId: string;
-    amountHbar: number;
-    amountUsdAtCheck: number;
-    timestamp: string | null;
-    hashScanTxUrl: string;
-    topUpsSinceSeed: number;
-  } | null;
-  summary: {
-    outsideRevenueUsd: number;
-    builderRevenueUsd: number;
-    totalRevenueUsd: number;
-    totalCostsUsd: number;
-    netOutsideProfitUsd: number;
-    netTotalProfitUsd: number;
-    paidCallsTotal: number;
-    outsideCallsCount: number;
-    builderCallsCount: number;
-    uniqueOutsidePayers: number;
-    agreementRate: number | null;
-    currentBasePriceUsdc: number;
-    currentBasePriceAtomic: string;
-    currentDisputedPriceUsdc: number;
-    paidInputsPaused: boolean;
-    balanceUsdc: number;
-    balanceHbar: number;
-    balanceTotalUsd: number;
-    avgDailyCostUsd: number;
-    runwayDays: number | null;
-    avgMarginPerSaleUsd: number | null;
-    avgMarginPct: number | null;
-  };
-  marginPerSale: {
-    eventId: number;
-    receiptId: string | null;
-    timestamp: string;
-    revenueUsd: number;
-    allocatedCostUsd: number;
-    marginUsd: number;
-    marginPct: number;
-    pair: string | null;
-    status: string | null;
-    buyerAccountId: string | null;
-    isBuilder: boolean;
-    paymentTxId: string | null;
-    paymentHashScanUrl: string | null;
-  }[];
-  cumulativeSeries: {
-    timestamp: string;
-    outsideRevenueUsd: number;
-    totalRevenueUsd: number;
-    costsUsd: number;
-    netOutsideProfitUsd: number;
-  }[];
-  pricingPolicy: {
-    rule: string;
-    currentBasePriceAtomic: string;
-    paidInputsPaused: boolean;
-    recentChanges: {
-      id: number;
-      previousPriceAtomic: string;
-      newPriceAtomic: string;
-      runwayDays: number | null;
-      reason: string;
-      createdAt: string;
-    }[];
-  };
-  entries: {
-    id: number;
-    timestamp: string;
-    type: "revenue" | "cost" | "fee";
-    category: string;
-    counterparty: string;
-    isBuilder: boolean;
-    amountUsd: number;
-    amountAtomic: string;
-    asset: string;
-    memo: string;
-    receiptId: string | null;
-    txId: string | null;
-    hashScanTxUrl: string | null;
-    hcsSequenceNumber: number | null;
-    hcsTransactionId: string | null;
-    hcsHashScanTxUrl: string | null;
-    hcsMirrorMessageUrl: string | null;
-  }[];
-};
+export const DEFAULT_VOUCH_URL = "https://vouch-hedera-agent.fly.dev";
 
 export type VouchClientConfig = {
-  baseUrl: string;
+  baseUrl?: string;
+  accountId?: string;
+  privateKey?: string;
+  network?: "hedera:testnet";
   fetch?: typeof globalThis.fetch;
 };
+
+const PAYMENT_HINT =
+  "Payment required: pass { accountId, privateKey } to createVouchClient to pay for this call with a funded Hedera testnet account.";
+
+function buildFetch(config: VouchClientConfig): { fetchImpl: typeof globalThis.fetch; paid: boolean } {
+  const baseFetch = config.fetch ?? globalThis.fetch;
+  if (!config.accountId && !config.privateKey) return { fetchImpl: baseFetch, paid: false };
+  if (!config.accountId || !config.privateKey) {
+    throw new Error("Both accountId and privateKey are required for paid calls");
+  }
+  const signer = createClientHederaSigner(config.accountId, PrivateKey.fromStringECDSA(config.privateKey), {
+    network: config.network ?? "hedera:testnet",
+  });
+  const client = new x402Client().register("hedera:*", new ExactHederaScheme(signer));
+  return { fetchImpl: wrapFetchWithPayment(baseFetch, new x402HTTPClient(client)), paid: true };
+}
 
 export class VouchClient {
   private readonly baseUrl: string;
   private readonly fetchImpl: typeof globalThis.fetch;
+  private readonly paid: boolean;
 
-  constructor(config: VouchClientConfig) {
-    this.baseUrl = config.baseUrl.replace(/\/+$/, "");
-    this.fetchImpl = config.fetch ?? globalThis.fetch;
+  constructor(config: VouchClientConfig = {}) {
+    this.baseUrl = (config.baseUrl ?? DEFAULT_VOUCH_URL).replace(/\/+$/, "");
+    ({ fetchImpl: this.fetchImpl, paid: this.paid } = buildFetch(config));
   }
 
-  priceUrl(pair: string): string {
-    return `${this.baseUrl}/v1/price?pair=${encodeURIComponent(pair)}`;
+  priceUrl(pair: string = "HBAR-USDC", toleranceBps?: number): string {
+    const tolerance = toleranceBps === undefined ? "" : `&toleranceBps=${toleranceBps}`;
+    return `${this.baseUrl}/v1/price?pair=${encodeURIComponent(pair)}${tolerance}`;
   }
 
-  signalUrl(asset: string): string {
+  signalUrl(asset: string = "HBAR"): string {
     return `${this.baseUrl}/v1/signal?asset=${encodeURIComponent(asset)}`;
   }
 
@@ -244,35 +65,55 @@ export class VouchClient {
     return `${this.baseUrl}/v1/receipt/${encodeURIComponent(id)}`;
   }
 
-  getHealth(): Promise<HealthResponse> {
-    return this.getJson<HealthResponse>(`${this.baseUrl}/health`);
+  price(pair: SupportedPair = "HBAR-USDC", options: { toleranceBps?: number } = {}): Promise<PriceResponse> {
+    return this.getJson<PriceResponse>(this.priceUrl(pair, options.toleranceBps));
   }
 
-  getBooks(): Promise<BooksResponse> {
-    return this.getJson<BooksResponse>(`${this.baseUrl}/v1/books`);
-  }
-
-  getPrice(pair: string): Promise<PriceResponse> {
-    return this.getJson<PriceResponse>(this.priceUrl(pair));
-  }
-
-  getSignal(asset: string): Promise<SignalResponse> {
+  signal(asset: SignalAsset = "HBAR"): Promise<SignalResponse> {
     return this.getJson<SignalResponse>(this.signalUrl(asset));
   }
 
-  getReceipt(id: string): Promise<ReceiptResponse> {
+  receipt(id: string): Promise<ReceiptResponse> {
     return this.getJson<ReceiptResponse>(this.receiptUrl(id));
   }
 
-  verifyReceipt(id: string): Promise<ReceiptVerifyResponse> {
+  verify(id: string): Promise<ReceiptVerifyResponse> {
     return this.getJson<ReceiptVerifyResponse>(`${this.receiptUrl(id)}/verify`);
   }
 
+  books(): Promise<BooksResponse> {
+    return this.getJson<BooksResponse>(`${this.baseUrl}/v1/books`);
+  }
+
+  health(): Promise<HealthResponse> {
+    return this.getJson<HealthResponse>(`${this.baseUrl}/health`);
+  }
+
+  agentCard(): Promise<Record<string, unknown>> {
+    return this.getJson(`${this.baseUrl}/.well-known/agent.json`);
+  }
+
+  ucp(): Promise<Record<string, unknown>> {
+    return this.getJson(`${this.baseUrl}/.well-known/ucp`);
+  }
+
+  getPrice = this.price.bind(this);
+  getSignal = this.signal.bind(this);
+  getReceipt = this.receipt.bind(this);
+  verifyReceipt = this.verify.bind(this);
+  getBooks = this.books.bind(this);
+  getHealth = this.health.bind(this);
+
   private async getJson<T>(url: string): Promise<T> {
     const response = await this.fetchImpl(url);
+    if (response.status === 402 && !this.paid) throw new Error(PAYMENT_HINT);
     if (!response.ok) {
       throw new Error(`Vouch request to ${url} failed with HTTP ${response.status}`);
     }
     return (await response.json()) as T;
   }
+}
+
+export function createVouchClient(config: VouchClientConfig = {}): VouchClient {
+  return new VouchClient(config);
 }

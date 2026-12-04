@@ -16,6 +16,7 @@
     "bootstrap:hedera": "pnpm --filter @vouch/agent bootstrap:hedera",
     "test:x402": "pnpm --filter @vouch/agent test:x402",
     "test:signal": "pnpm --filter @vouch/agent test:signal",
+    "mcp": "pnpm --filter @vouch/client mcp",
     "smoke:remote": "pnpm --filter @vouch/agent smoke:remote"
   },
   "devDependencies": {
