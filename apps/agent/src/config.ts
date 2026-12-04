@@ -46,6 +46,17 @@ const envSchema = z.object({
   ENS_OWNER_PRIVATE_KEY: optionalString,
   SEPOLIA_RPC_URL: z.url().default("https://ethereum-sepolia-rpc.publicnode.com"),
   HEDERA_JSON_RPC_URL: z.url().default("https://testnet.hashio.io/api"),
+  TACHI_RPC_URL: z.url().default("https://rpc-signet.tachibtc.com"),
+  TACHI_AGENT_PRIVATE_KEY: optionalString,
+  TACHI_AGENT_PUBKEY: optionalString,
+  TACHI_AGENT_SIGNET_ADDRESS: optionalString,
+  TACHI_AGENT_EVM_ADDRESS: optionalString,
+  TACHI_BUYER_PRIVATE_KEY: optionalString,
+  TACHI_BUYER_PUBKEY: optionalString,
+  TACHI_BUYER_SIGNET_ADDRESS: optionalString,
+  TACHI_BUYER_EVM_ADDRESS: optionalString,
+  TACHI_TOKEN_ADDRESS: optionalString,
+  TACHI_BILLING_ADDRESS: optionalString,
   ORACLE7_URL: z.url().default("https://oracle7-production.up.railway.app"),
   TYPESAFE_API_KEY: optionalString,
   TYPESAFE_API_URL: z.url().default("https://api.typesafe.ai"),
@@ -87,6 +98,17 @@ export type AgentConfig = {
   ensOwnerPrivateKey?: string;
   sepoliaRpcUrl: string;
   hederaJsonRpcUrl: string;
+  tachiRpcUrl: string;
+  tachiAgentPrivateKey?: string;
+  tachiAgentPubkey?: string;
+  tachiAgentSignetAddress?: string;
+  tachiAgentEvmAddress?: string;
+  tachiBuyerPrivateKey?: string;
+  tachiBuyerPubkey?: string;
+  tachiBuyerSignetAddress?: string;
+  tachiBuyerEvmAddress?: string;
+  tachiTokenAddress?: string;
+  tachiBillingAddress?: string;
   oracle7Url: string;
   typesafeApiKey?: string;
   typesafeApiUrl: string;
@@ -138,6 +160,17 @@ export function parseConfig(env: Record<string, string | undefined>): AgentConfi
     ensOwnerPrivateKey: e.ENS_OWNER_PRIVATE_KEY,
     sepoliaRpcUrl: e.SEPOLIA_RPC_URL,
     hederaJsonRpcUrl: e.HEDERA_JSON_RPC_URL,
+    tachiRpcUrl: e.TACHI_RPC_URL,
+    tachiAgentPrivateKey: e.TACHI_AGENT_PRIVATE_KEY,
+    tachiAgentPubkey: e.TACHI_AGENT_PUBKEY,
+    tachiAgentSignetAddress: e.TACHI_AGENT_SIGNET_ADDRESS,
+    tachiAgentEvmAddress: e.TACHI_AGENT_EVM_ADDRESS,
+    tachiBuyerPrivateKey: e.TACHI_BUYER_PRIVATE_KEY,
+    tachiBuyerPubkey: e.TACHI_BUYER_PUBKEY,
+    tachiBuyerSignetAddress: e.TACHI_BUYER_SIGNET_ADDRESS,
+    tachiBuyerEvmAddress: e.TACHI_BUYER_EVM_ADDRESS,
+    tachiTokenAddress: e.TACHI_TOKEN_ADDRESS,
+    tachiBillingAddress: e.TACHI_BILLING_ADDRESS,
     oracle7Url: e.ORACLE7_URL.replace(/\/$/, ""),
     typesafeApiKey: e.TYPESAFE_API_KEY,
     typesafeApiUrl: e.TYPESAFE_API_URL.replace(/\/$/, ""),

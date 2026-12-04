@@ -16,13 +16,18 @@
     "register:directories": "tsx src/scripts/register-directories.ts",
     "register:erc8004": "tsx src/scripts/register-erc8004.ts",
     "keygen:ens": "tsx src/scripts/keygen-ens.ts",
-    "register:ens": "tsx src/scripts/register-ens.ts"
+    "register:ens": "tsx src/scripts/register-ens.ts",
+    "tachi:keygen": "tsx src/scripts/keygen-tachi.ts"
   },
   "dependencies": {
     "@hashgraph/hedera-agent-kit": "4.2.0",
     "@hashgraphonline/standards-sdk": "0.1.192",
     "@hiero-ledger/sdk": "2.91.0",
     "@hono/node-server": "2.1.11",
+    "@noble/curves": "2.4.0",
+    "@scure/base": "2.4.0",
+    "@tachibtc/tachi-sdk-ts": "0.3.0",
+    "@tachibtc/taurus-vault-core": "0.3.5",
     "@x402/core": "2.32.0",
     "@x402/extensions": "2.32.0",
     "@x402/fetch": "2.32.0",

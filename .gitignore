@@ -49,3 +49,7 @@ chat-exports/
 .vscode/
 .idea/
 next-env.d.ts
+
+# Foundry
+contracts/tachi/cache/
+contracts/tachi/out/

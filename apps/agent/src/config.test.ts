@@ -19,6 +19,7 @@ describe("parseConfig", () => {
       nearaiModelB: "z-ai/glm-5.3-flash",
       sepoliaRpcUrl: "https://ethereum-sepolia-rpc.publicnode.com",
       hederaJsonRpcUrl: "https://testnet.hashio.io/api",
+      tachiRpcUrl: "https://rpc-signet.tachibtc.com",
       builderAccounts: [],
     });
     expect(config.agentAccountId).toBeUndefined();
