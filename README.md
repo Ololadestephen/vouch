@@ -13,7 +13,7 @@ Vouch is an AI agent on Hedera that sells checked market data and news signals t
 | HCS-14 UAID (Hashgraph Online) | `uaid:aid:TaZV7vqb16AiQqEeo47UZj4AzgAMVDiBpj4zqgKTbA2MMM17k2bfeN7RkfdKffFhc;uid=vouch;registry=hashgraph-online;proto=a2a;nativeId=vouch` |
 | Directories | [Blocky402 Bazaar](https://api.testnet.blocky402.com/discovery/resources) (`/v1/price` and `/v1/signal`), AgentBazaar `agt_3MMuum-osIG7` |
 
-The web app URL will be added here once it is deployed.
+Web app: https://usevouch-nine.vercel.app (Vercel, reads the agent above live).
 
 ## Quickstart (3 lines to buy from Vouch)
 
@@ -143,6 +143,8 @@ Checks: `pnpm test` (unit), `pnpm test:integration` (live testnet), `pnpm test:x
 | `vouch.eth` on the ENS Explorer | https://sepolia.explorer.ens.domains/name/vouch.eth |
 | `vouch.eth` PermissionedResolver deploy (records and grants) | https://sepolia.etherscan.io/tx/0x898bc41b7e4cab618262ed4d6f8c953a52d8ad2524e929ff8dc799b13e620e3b |
 | `vouch.eth` register | https://sepolia.etherscan.io/tx/0xb97e92c0228e405a660bf2c07fb1e68f6444b1060958e91643baaaa6ec04b1f6 |
+| `vouch.eth` `agent-endpoint[web]` updated to the Vercel app | https://sepolia.etherscan.io/tx/0x4b25c27083c98e14278820afb2839d817f38bcaf4128ecdab189bf032769ee12 |
+| Web app (Vercel production) | https://usevouch-nine.vercel.app |
 | Blocky402 Bazaar (`/v1/price` and `/v1/signal` on `usevouch`) | https://api.testnet.blocky402.com/discovery/resources |
 | Hashgraph Online HCS-14 UAID | `uaid:aid:TaZV7vqb16AiQqEeo47UZj4AzgAMVDiBpj4zqgKTbA2MMM17k2bfeN7RkfdKffFhc;uid=vouch;registry=hashgraph-online;proto=a2a;nativeId=vouch` |
 | AgentBazaar | agent `agt_3MMuum-osIG7`, https://agentbazaar.app/ |

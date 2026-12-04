@@ -54,3 +54,6 @@ next-env.d.ts
 contracts/tachi/cache/
 contracts/tachi/out/
 scorecard.png
+
+# Vercel
+.vercel/
