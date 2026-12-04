@@ -35,10 +35,13 @@ function buildFetch(config: VouchClientConfig): { fetchImpl: typeof globalThis.f
   if (!config.accountId || !config.privateKey) {
     throw new Error("Both accountId and privateKey are required for paid calls");
   }
+  const network = config.network ?? "hedera:testnet";
   const signer = createClientHederaSigner(config.accountId, PrivateKey.fromStringECDSA(config.privateKey), {
-    network: config.network ?? "hedera:testnet",
+    network,
   });
-  const client = new x402Client().register("hedera:*", new ExactHederaScheme(signer));
+  const client = new x402Client()
+    .register("hedera:*", new ExactHederaScheme(signer))
+    .registerPolicy((_version, requirements) => requirements.filter((requirement) => requirement.network === network));
   return { fetchImpl: wrapFetchWithPayment(baseFetch, new x402HTTPClient(client)), paid: true };
 }
 

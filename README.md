@@ -151,6 +151,37 @@ Checks: `pnpm test` (unit), `pnpm test:integration` (live testnet), `pnpm test:x
 
 The test buyer `0.0.11726409` is a builder wallet, so calls it makes count as builder revenue in the books, not outside revenue. The books at https://usevouch.fly.dev/v1/books show the live numbers.
 
+## Hedera mainnet
+
+The same agent also sells on Hedera mainnet, completely separate from testnet: its own account, SQLite file, HCS topics, signer, receipts and books. The 402 challenge offers both networks and the buyer picks one.
+
+| What | Link |
+|---|---|
+| Agent account `0.0.10976861` | https://hashscan.io/mainnet/account/0.0.10976861 |
+| USDC `0.0.456858`, facilitator Blocky402 mainnet (`https://api.blocky402.com`, fee payer `0.0.10571514`) | https://hashscan.io/mainnet/token/0.0.456858 |
+| HCS `answers` topic `0.0.10976865` | https://hashscan.io/mainnet/topic/0.0.10976865 |
+| HCS `ledger` topic `0.0.10976867` | https://hashscan.io/mainnet/topic/0.0.10976867 |
+| Seed deposit, 13 HBAR (the only top-up) | https://hashscan.io/mainnet/transaction/0.0.1182392-1796412411-612787500 |
+| Mainnet books | https://usevouch.fly.dev/v1/books?network=mainnet |
+| Mainnet books in the web app | https://usevouch-nine.vercel.app/books?network=mainnet |
+| HOL HCS-14 UAID (mainnet, free tier) | `uaid:aid:7npMzDdyJFGzq4uh9bNGKzybSzc7SSEp6SgUZPcoMJSYAYhxRakpErLfBJfDsp1FaD;uid=vouch-mainnet;registry=hashgraph-online;proto=a2a;nativeId=vouch-mainnet` |
+
+- **Free sources only.** `oracle7.lien.eth` is testnet-only, so mainnet `/v1/price` uses the 4 free sources and every mainnet price answer says so (`sourcePolicy: "mainnet_free_sources_only"` plus a notice in the signed payload).
+- **ERC-8004.** No canonical ERC-8004 IdentityRegistry is deployed on Hedera mainnet (chain 295) yet; the active registration is #248 on Hedera testnet (chain 296).
+- **Live mainnet run** (`pnpm test:mainnet https://usevouch.fly.dev`, two real 0.005 USDC payments from the mainnet buyer `0.0.10976863`):
+
+| What | Link |
+|---|---|
+| `/v1/price?pair=HBAR-USDC` payment | https://hashscan.io/mainnet/transaction/0.0.10571514-1796413978-186689860 |
+| price HCS `answers` #1 | https://hashscan.io/mainnet/transaction/0.0.10976861-1796413976-241099732 |
+| price receipt (verified) | https://usevouch.fly.dev/v1/receipt/27f5440f-83b4-4b05-b516-819c4f4ca030 |
+| `/v1/signal?asset=HBAR` payment | https://hashscan.io/mainnet/transaction/0.0.10571514-1796413984-444892759 |
+| signal HCS `answers` #2 | https://hashscan.io/mainnet/transaction/0.0.10976861-1796414006-321100493 |
+| signal receipt (verified) | https://usevouch.fly.dev/v1/receipt/3fc75fee-8e63-4a11-8346-e7619f010ce4 |
+| HCS `ledger` batches #1 and #2 | https://mainnet.mirrornode.hedera.com/api/v1/topics/0.0.10976867/messages/1 and https://mainnet.mirrornode.hedera.com/api/v1/topics/0.0.10976867/messages/2 |
+
+Both mainnet sales cleared their costs (margins about $0.0049 for the price call and $0.0047 for the signal call, after the real Jev and NEAR AI costs and the HCS fees), and the testnet books were unchanged by them.
+
 ## Tachi (Bitcoin Signet)
 
 The same checked data is also sold on Tachi Bitcoin Signet, paid in test tokens and kept completely separate from the Hedera books (own `tachi_events` table, own `GET /v1/tachi/books`, excluded from every Hedera total).
