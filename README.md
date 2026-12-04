@@ -44,6 +44,15 @@ Endpoints: `GET /health`, `GET /.well-known/agent.json` (A2A agent card), `GET /
 - Pricing: price per call follows runway (balance divided by average daily cost): higher when runway is low, lower when healthy (planned).
 - Honesty: after one seed deposit the agent is never topped up, and builder-owned wallets are labelled and excluded from outside revenue.
 
+## Testnet proof (M1)
+
+All on Hedera testnet:
+
+- Agent account `0.0.11726403`: https://hashscan.io/testnet/account/0.0.11726403
+- Seed deposit, 20 HBAR on 2026-12-04 09:36:51 UTC (the only top-up): https://hashscan.io/testnet/transaction/0.0.2-1796377005-271750865
+- HCS `answers` topic `0.0.11726423`: https://hashscan.io/testnet/topic/0.0.11726423
+- HCS `ledger` topic `0.0.11726426`: https://hashscan.io/testnet/topic/0.0.11726426
+
 ## AI use disclosure
 
 This project was built from scratch during the ETHGlobal Agentic Markets hackathon with the help of AI coding assistants, which wrote and reviewed much of the code under human direction. No code predates the event.
