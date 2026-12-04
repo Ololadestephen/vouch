@@ -1,7 +1,6 @@
-import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
 import type { QuorumStatus } from "../quorum/types.js";
+import { type SqliteSource, resolveSqlite } from "./sqlite.js";
 
 export type ReceiptHcs = { topicId: string; sequenceNumber: number; transactionId: string };
 
@@ -93,9 +92,8 @@ function toReceipt(row: Row): StoredReceipt {
 export class ReceiptsStore {
   private readonly db: DatabaseSync;
 
-  constructor(path: string) {
-    if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
-    this.db = new DatabaseSync(path);
+  constructor(source: SqliteSource) {
+    this.db = resolveSqlite(source);
     this.db.exec(SCHEMA);
   }
 
@@ -160,6 +158,6 @@ export class ReceiptsStore {
   }
 
   close(): void {
-    this.db.close();
+    if (this.db.isOpen) this.db.close();
   }
 }

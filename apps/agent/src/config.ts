@@ -28,7 +28,7 @@ const envSchema = z.object({
   HEDERA_MIRROR_URL: z.url().default("https://testnet.mirrornode.hedera.com"),
   BLOCKY402_URL: z.url().default("https://api.testnet.blocky402.com"),
   USDC_TOKEN_ID: entityId.default("0.0.429274"),
-  PRICE_USDC_ATOMIC: z.string().regex(/^[1-9]\d*$/, "expected a positive integer").default("1000"),
+  PRICE_USDC_ATOMIC: z.string().regex(/^[1-9]\d*$/, "expected a positive integer").default("5000"),
   AGENT_ACCOUNT_ID: optionalEntityId,
   AGENT_PRIVATE_KEY: optionalString,
   AGENT_EVM_ADDRESS: evmAddress,
@@ -40,6 +40,10 @@ const envSchema = z.object({
   HCS_LEDGER_TOPIC_ID: optionalEntityId,
   ENS_NAME: optionalString,
   ERC8004_AGENT_ID: optionalString,
+  ORACLE7_URL: z.url().default("https://oracle7-production.up.railway.app"),
+  SEED_TX_ID: optionalString,
+  SEED_AMOUNT_HBAR: z.preprocess((value) => (value === "" ? undefined : value), z.coerce.number().positive().optional()),
+  SEED_TIMESTAMP: optionalString,
   SQLITE_PATH: z.string().min(1).default("data/vouch.sqlite"),
 });
 
@@ -62,6 +66,10 @@ export type AgentConfig = {
   hcsLedgerTopicId?: string;
   ensName?: string;
   erc8004AgentId?: string;
+  oracle7Url: string;
+  seedTxId?: string;
+  seedAmountHbar?: number;
+  seedTimestamp?: string;
   sqlitePath: string;
 };
 
@@ -94,6 +102,10 @@ export function parseConfig(env: Record<string, string | undefined>): AgentConfi
     hcsLedgerTopicId: e.HCS_LEDGER_TOPIC_ID,
     ensName: e.ENS_NAME,
     erc8004AgentId: e.ERC8004_AGENT_ID,
+    oracle7Url: e.ORACLE7_URL.replace(/\/$/, ""),
+    seedTxId: e.SEED_TX_ID,
+    seedAmountHbar: e.SEED_AMOUNT_HBAR,
+    seedTimestamp: e.SEED_TIMESTAMP,
     sqlitePath: e.SQLITE_PATH === ":memory:" ? e.SQLITE_PATH : resolve(REPO_ROOT, e.SQLITE_PATH),
   };
 }

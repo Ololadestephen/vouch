@@ -9,7 +9,7 @@ const DEFAULTS: Record<string, string> = {
   HEDERA_MIRROR_URL: "https://testnet.mirrornode.hedera.com",
   BLOCKY402_URL: "https://api.testnet.blocky402.com",
   USDC_TOKEN_ID: "0.0.429274",
-  PRICE_USDC_ATOMIC: "1000",
+  PRICE_USDC_ATOMIC: "5000",
 };
 
 const FAUCET_URL = "https://portal.hedera.com/faucet";

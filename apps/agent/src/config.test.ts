@@ -10,7 +10,8 @@ describe("parseConfig", () => {
       blocky402Url: "https://api.testnet.blocky402.com",
       mirrorUrl: "https://testnet.mirrornode.hedera.com",
       usdcTokenId: "0.0.429274",
-      priceUsdcAtomic: "1000",
+      priceUsdcAtomic: "5000",
+      oracle7Url: "https://oracle7-production.up.railway.app",
       builderAccounts: [],
     });
     expect(config.agentAccountId).toBeUndefined();

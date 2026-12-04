@@ -110,7 +110,7 @@ describe("GET /v1/price", () => {
       pair: "HBAR-USDC",
       status: "AGREED",
       price: 0.1,
-      priceAtomic: "1000",
+      priceAtomic: "5000",
       asset: "0.0.429274",
       chain: "hedera:testnet",
     });
@@ -121,14 +121,14 @@ describe("GET /v1/price", () => {
     expect(body.hcs.hashScanTopicUrl).toBe("https://hashscan.io/testnet/topic/0.0.2001");
     expect(body.receiptUrl).toBe(`http://localhost:4021/v1/receipt/${body.receiptId}`);
     expect(headers.get("X-Vouch-Receipt-Id")).toBe(body.receiptId);
-    expect(headers.get("X-Vouch-Price-Atomic")).toBe("1000");
+    expect(headers.get("X-Vouch-Price-Atomic")).toBe("5000");
     expect(published.get(1)?.payloadHash).toBe(body.payloadHash);
   });
 
   it("returns a DISPUTED answer at half price", async () => {
     const { app } = build({ values: [0.08, 0.1, 0.12] });
     const { body } = await get(app, "/v1/price?pair=BTC-USD&toleranceBps=100");
-    expect(body).toMatchObject({ pair: "BTC-USD", status: "DISPUTED", priceAtomic: "500", tolerancePct: 0.01 });
+    expect(body).toMatchObject({ pair: "BTC-USD", status: "DISPUTED", priceAtomic: "2500", tolerancePct: 0.01 });
   });
 
   it("rejects unsupported pairs and bad tolerance with 400 before the payment middleware", async () => {
@@ -175,7 +175,7 @@ describe("receipts", () => {
     expect(body.payment).toMatchObject({
       paymentTxId: "0.0.7162784@1796400000.123456789",
       buyerAccountId: "0.0.9009",
-      priceAtomic: "1000",
+      priceAtomic: "5000",
       hashScanTxUrl: "https://hashscan.io/testnet/transaction/0.0.7162784-1796400000-123456789",
     });
     expect(body.hcs.mirrorMessageUrl).toContain("/api/v1/topics/0.0.2001/messages/1");
@@ -224,7 +224,7 @@ describe("receipts", () => {
     const listed = (await get(app, "/v1/receipts")).body;
     expect(listed.count).toBe(2);
     expect(listed.receipts[0]).toMatchObject({
-      payment: { buyerAccountId: "0.0.9009", priceAtomic: "1000" },
+      payment: { buyerAccountId: "0.0.9009", priceAtomic: "5000" },
       createdAt: expect.any(String),
     });
     expect((await get(app, "/v1/receipts?buyer=0.0.9009&limit=1")).body.count).toBe(1);
