@@ -202,14 +202,17 @@ Stretch, in order (only if ahead of schedule): Tachi Signet lane (T1), mainnet H
 
 ## Demo script (3 minutes)
 
-1. 0:00 The problem: one bad price feed and an agent trades on a lie.
-2. 0:20 An outside agent calls `/v1/price`, gets a 402, pays, and gets the answer. Show the HashScan transaction.
-3. 0:50 The receipt page: three sources, the vote, the signature, the HCS entry. Click verify.
-4. 1:20 A disputed case: one source drifts, Vouch flags it and charges less.
-5. 1:50 The books: outside revenue against costs, the agent paying for its own input, runway, and a price change made on its own.
-6. 2:30 Identity: the ENS name resolves to the endpoint and the ERC-8004 id. Count of outside agents that paid.
-7. 2:40 (if T1 shipped) The same check sold on Bitcoin: a buyer agent pays Vouch on Tachi Signet, and the receipt shows on the Signet explorer.
-8. 2:55 Vision: a checked-data layer for every agent, on Hedera first.
+Target 2:55 (limits: 2–4 min ETHGlobal, ≤ 5 min Hedera). Record Sunday morning against the live books at https://usevouch.fly.dev, with the web app open in one tab and HashScan in another. Never show `.env` or any key.
+
+1. **0:00–0:20, the problem and Overview (`/`).** Open `/`. Point at the KPI strip (net outside profit, outside revenue, costs, runway) and the seed line: "Seeded once on Dec 4, 2026 (20 HBAR). No top-ups since (verified on Mirror Node)." Say: one bad feed makes a trading agent act on a lie; Vouch checks five independent sources, signs the answer, anchors it on Hedera and pays its own way.
+2. **0:20–0:55, a paid x402 call (`GET /v1/price?pair=HBAR-USDC`).** Show the three-line `@vouch/client` snippet in the Try It card. Click "Probe live 402 quote" and read the result: HTTP 402, USDC `0.0.429274`, `payTo 0.0.11726403`, Blocky402 `feePayer 0.0.7162784`, `bazaar` discoverable. Then run the paid call (or show one already made) and open the settled payment on HashScan (0.005 USDC).
+3. **0:55–1:30, receipt and in-browser verification (`/receipts/:id`).** From the live feed click `receipt →` on a `/v1/price` receipt (for example `20d7f0c9-af87-4c19-b70a-8cf3b77ea92c`): five sources including the paid `oracle7`, the median, the spread, the proof box. Click **Verify in browser** and let the three checks turn green (SHA-256 hash, ECDSA signature, Hedera Mirror Node HCS message) to `VERIFIED`. Say: this ran in the browser, not on Vouch's server. Then open the signal receipt `b2fdcc1f-5ee8-4343-b994-cdbc30782565` for a few seconds: TypeSafe Jev, NEAR AI Qwen and GLM votes and the hashed headlines.
+4. **1:30–1:50, the disputed case (`?toleranceBps=1`).** Call `/v1/price?pair=HBAR-USDC&toleranceBps=1` (0.01% tolerance, so ordinary source noise disagrees; a drifting source does the same). Show the answer come back `DISPUTED` in amber and the quote drop 50% to 0.0025 USDC. Say: buyers see the disagreement and pay half instead of silently trusting bad data.
+5. **1:50–2:25, public books (`/books`).** Show the cumulative revenue vs costs chart and the margin-per-sale table (about 83–88% after the `oracle7`, Jev, NEAR AI and HCS fees). Point at the `builder` tag: test wallets are shown but excluded from outside revenue. Open the real `oracle7` cost transaction on HashScan and the batched HCS `ledger` topic `0.0.11726426`. Finish on the autonomous price changes (0.005 → 0.004 → 0.0032 → 0.00256 → 0.002048 → 0.005) and the current rule: checked every 6 hours, lowers only after an outside sale, floor 0.003 USDC.
+6. **2:25–2:45, identity and discoverability (`/agent`).** Show `vouch.eth` on Sepolia ENSv2 with `RESOLVED`, `ENSIP-25 VERIFIED` and `EAC DELEGATED` (`ROLE_SET_TEXT | ROLE_SET_DATA` on PermissionedResolver `0x63fa…4e52`), the ENSIP-26 endpoints, the decoded ENSIP-31 `payment-preference` (Hedera testnet USDC, then HBAR), ERC-8004 #248, the HCS-14 UAID, and the Blocky402 Bazaar and AgentBazaar listings. Mention the unique outside payer count from `/`.
+7. **2:45–2:55, closing (and the optional Tachi slot).** Only if T1 is green by Sat 6:00 pm Lagos time: ten seconds showing the same quorum engine sold on Bitcoin Signet through Tachi. Otherwise go straight to the closing line: "Vouch: checked market data for every agent, on Hedera first."
+
+Before recording: confirm outside payers and revenue are real (do not claim them if the count is zero), make one fresh paid call so the feed is current, and have the HashScan tabs for the payment, the `oracle7` cost and the ledger topic already open.
 
 ## Risks
 
