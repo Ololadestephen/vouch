@@ -8,8 +8,9 @@ import type { AddressInfo } from "node:net";
 import type { AgentConfig } from "../../config.js";
 import { createAgentRuntime } from "../../runtime.js";
 import { hashScanTxUrl, waitForTopicMessage, waitForTransaction } from "./client.js";
+import { type Check, type LedgerProof, verifyLedgerAndBooks } from "./ledger-proof.js";
 
-export type Check = (condition: boolean, message: string) => void;
+export type { Check };
 
 export type PaidAnswer = {
   receiptId: string;
@@ -17,7 +18,7 @@ export type PaidAnswer = {
   price: number;
   status: string;
   priceAtomic: string;
-  sources: { source: string; value: number }[];
+  sources: { source: string; value: number; costGroupId?: string }[];
   hcs: {
     topicId: string;
     sequenceNumber: number;
@@ -41,6 +42,7 @@ export type X402FlowResult = {
   agentBalanceAfter: number;
   buyerBalanceAfter: number;
   answer: PaidAnswer;
+  ledger: LedgerProof;
 };
 
 async function usdcBalance(config: AgentConfig, accountId: string): Promise<number> {
@@ -87,6 +89,7 @@ export async function runX402Flow(config: AgentConfig, check: Check): Promise<X4
     check(accepted?.network === "hedera:testnet", "accepts hedera:testnet");
     check(accepted?.asset === config.usdcTokenId, `asset is ${config.usdcTokenId}`);
     check(accepted?.payTo === agentAccountId, "payTo is the agent account");
+    check(accepted?.amount === config.priceUsdcAtomic, `quoted price is ${config.priceUsdcAtomic} atomic USDC`);
     check(
       paymentRequired.extensions !== undefined && "bazaar" in paymentRequired.extensions,
       "bazaar extension declared",
@@ -103,7 +106,9 @@ export async function runX402Flow(config: AgentConfig, check: Check): Promise<X4
     check(answer.pair === "HBAR-USDC", "answer is for HBAR-USDC");
     check(answer.status === "AGREED" || answer.status === "DISPUTED", `quorum status is ${answer.status}`);
     check(answer.price > 0, `median price is ${answer.price}`);
-    check(answer.sources.length >= 3, `${answer.sources.length} live sources responded`);
+    check(answer.sources.length >= 4, `${answer.sources.length} live sources responded`);
+    check(answer.sources.some((source) => source.source === "oracle7"), "oracle7 (paid over x402) is one of the sources");
+    check(answer.priceAtomic === config.priceUsdcAtomic, `answer was sold at ${answer.priceAtomic} atomic USDC`);
     check(answer.hcs.topicId === hcsAnswersTopicId, `receipt written to HCS topic ${hcsAnswersTopicId}`);
     check(answer.hcs.sequenceNumber >= 1, `HCS sequence number ${answer.hcs.sequenceNumber}`);
 
@@ -130,6 +135,14 @@ export async function runX402Flow(config: AgentConfig, check: Check): Promise<X4
     check(verify.checks.hcsMessageMatches, "HCS message matches the receipt");
     check(verify.valid, "receipt verifies end to end");
 
+    const ledger = await verifyLedgerAndBooks({
+      config,
+      runtime,
+      baseUrl,
+      check,
+      paymentTxId: settlement.transaction,
+    });
+
     return {
       transactionId: settlement.transaction,
       hashScanUrl: hashScanTxUrl(settlement.transaction),
@@ -137,6 +150,7 @@ export async function runX402Flow(config: AgentConfig, check: Check): Promise<X4
       agentBalanceAfter: await usdcBalance(config, agentAccountId),
       buyerBalanceAfter: await usdcBalance(config, buyerAccountId),
       answer,
+      ledger,
     };
   } finally {
     server.close();

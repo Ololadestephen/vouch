@@ -4,7 +4,11 @@ Market data an agent can check, from an agent that pays its own way.
 
 Vouch is an AI agent on Hedera that sells checked market data to other AI agents, one request at a time, paid over x402. The target design asks at least three independent sources, answers only when they agree, signs the answer and writes its fingerprint to Hedera Consensus Service so anyone can verify it later. The agent keeps public books and lives on what it earns.
 
-**Status: Milestone 2 (live quorum and receipts).** `GET /v1/price?pair=HBAR-USDC|BTC-USD` asks four independent live sources (Coinbase, Kraken, OKX and SaucerSwap for HBAR; Coinbase, Kraken, OKX and CoinGecko for BTC), takes the median and answers `AGREED` (at least 3 sources, at least 2 within the tolerance, default 0.5%) or `DISPUTED` (charged at half price). Each answer is hashed, signed with the agent's ECDSA key, written to the HCS `answers` topic and stored in SQLite, and can be checked at `GET /v1/receipt/:id/verify`. x402 payment settles on Hedera testnet through Blocky402. Not built yet: the paid cost side, the HCS ledger and books, adaptive pricing, `/v1/signal`, identity and the web dashboard. Network: Hedera testnet only.
+**Status: Milestone 3 (books and paid inputs).** `GET /v1/price?pair=HBAR-USDC|BTC-USD` asks five independent sources: Coinbase, Kraken, OKX and SaucerSwap or CoinGecko for free, plus `oracle7.lien.eth`, a third-party seller that Vouch pays over x402 on Hedera testnet (about 0.01 HBAR per call, cached for 30 seconds so one payment serves every sale in that window). It takes the median and answers `AGREED` (at least 3 sources, at least 2 within the tolerance, default 0.5%) or `DISPUTED` (half price). The base price is 0.005 USDC (5000 atomic). Each answer is signed, anchored on the HCS `answers` topic and checkable at `/v1/receipt/:id/verify`.
+
+The agent keeps public books. Every sale, paid input and HCS fee is a ledger event, written in batches (20 events or 60 seconds) to the HCS `ledger` topic. `GET /v1/books` returns outside versus builder revenue, costs, net outside profit, runway, the margin of every sale after its share of the oracle7 cost and its HCS fee, a cumulative series for the P&L chart, the pricing rule and the last price changes; `GET /v1/books.csv` exports the ledger. Builder-owned wallets (`BUILDER_ACCOUNTS`) are tagged and left out of outside revenue.
+
+Adaptive pricing is one rule, checked every 15 minutes: runway (balance divided by average daily cost) under 7 days raises the base price 20% and pauses paid inputs; over 30 days lowers it 20%; otherwise it holds. Not built yet: `/v1/signal`, identity (ERC-8004, ENS) and the web dashboard. Network: Hedera testnet only.
 
 ## Setup
 
@@ -27,21 +31,21 @@ Other commands: `pnpm test` (unit tests), `pnpm test:integration` (live testnet)
 
 ## Architecture
 
-- `apps/agent`: Node 22 + TypeScript service on Hono. x402 v2 paywall (`@x402/hono`, `@x402/core`, `@x402/hedera`, `@x402/extensions/bazaar`) with the Blocky402 facilitator at `https://api.testnet.blocky402.com`. All chain code sits behind an adapter in `src/chains/hedera/` (Hedera client and mirror node helpers, HCS and HTS operations built with Hedera Agent Kit v4 on `@hiero-ledger/sdk`, and the x402 middleware). The chain-agnostic core lives in `src/quorum` (engine, sources, cache), `src/pricing`, `src/signing` (canonical JSON, SHA-256, EIP-191 ECDSA via viem), `src/receipts` and `src/storage` (SQLite via `node:sqlite`).
+- `apps/agent`: Node 22 + TypeScript service on Hono. x402 v2 paywall (`@x402/hono`, `@x402/core`, `@x402/hedera`, `@x402/extensions/bazaar`) with the Blocky402 facilitator at `https://api.testnet.blocky402.com`. All chain code sits behind an adapter in `src/chains/hedera/` (Hedera client and mirror node helpers, HCS and HTS operations built with Hedera Agent Kit v4 on `@hiero-ledger/sdk`, and the x402 middleware). The chain-agnostic core lives in `src/quorum` (engine, sources, cache), `src/pricing`, `src/signing` (canonical JSON, SHA-256, EIP-191 ECDSA via viem), `src/receipts`, `src/ledger` (pure books math and the HCS batcher), `src/books` (books service and response) and `src/storage` (SQLite via `node:sqlite`, one shared connection).
 - `apps/web`: Next.js app (dark terminal style). In M1 it is a status page that links to the agent API when `NEXT_PUBLIC_AGENT_URL` is set and shows no numbers.
 - `packages/client`: small typed buyer client (`VouchClient`) for the agent API.
 - Deployment files (`apps/agent/Dockerfile`, `apps/agent/fly.toml`) are prepared but nothing is deployed.
 
 Request flow: request, `402` with a `PAYMENT-REQUIRED` header, the buyer signs a Hedera USDC transfer (the facilitator pays the fee), retry with `PAYMENT-SIGNATURE`, the facilitator verifies and settles, the answer returns with a `PAYMENT-RESPONSE` header holding the Hedera transaction id.
 
-Endpoints: `GET /health`, `GET /.well-known/agent.json` (A2A agent card), `GET /.well-known/ucp` (UCP discovery manifest), `GET /v1/price?pair=HBAR-USDC&toleranceBps=50` (paid), `GET /v1/receipt/:id`, `GET /v1/receipt/:id/verify`, `GET /v1/receipts` (free). Unsupported pairs and bad tolerance return 400 before any payment is requested; if no source responds the call returns 503 and is not charged.
+Endpoints: `GET /health`, `GET /.well-known/agent.json` (A2A agent card), `GET /.well-known/ucp` (UCP discovery manifest), `GET /v1/price?pair=HBAR-USDC&toleranceBps=50` (paid), `GET /v1/receipt/:id`, `GET /v1/receipt/:id/verify`, `GET /v1/receipts`, `GET /v1/books`, `GET /v1/books.csv` (free). Unsupported pairs and bad tolerance return 400 before any payment is requested; if no source responds the call returns 503 and is not charged.
 
 ## Economic model
 
 - Revenue: x402 payments in USDC to the agent's own Hedera account from outside buyers.
 - Costs: inputs the agent pays for itself via x402, plus HCS fees. Free upstream sources keep the margin positive.
-- Ledger: every revenue and cost event goes to the HCS `ledger` topic and is shown with HashScan links (planned, M3).
-- Pricing: price per call follows runway (balance divided by average daily cost): higher when runway is low, lower when healthy (planned).
+- Ledger: every revenue and cost event goes to the HCS `ledger` topic and is shown with HashScan links (live).
+- Pricing: runway under 7 days raises the base price 20% and pauses paid inputs; over 30 days lowers it 20% (live, see `/v1/books`).
 - Honesty: after one seed deposit the agent is never topped up, and builder-owned wallets are labelled and excluded from outside revenue.
 
 ## Testnet proof (M1)
@@ -56,10 +60,18 @@ All on Hedera testnet:
 
 M2 (live HBAR-USDC answer, sources Coinbase, Kraken, OKX and SaucerSwap, median 0.04801, `AGREED`):
 
-- Settled x402 payment (0.001 USDC): https://hashscan.io/testnet/transaction/0.0.7162784-1796378374-043442628
+- Settled x402 payment (0.001 USDC, before the M3 price change): https://hashscan.io/testnet/transaction/0.0.7162784-1796378374-043442628
 - HCS `answers` message, sequence number 2: https://hashscan.io/testnet/transaction/0.0.11726403-1796378372-538133147
 - Mirror node message: https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11726423/messages/2
 - The receipt verified end to end (payload hash, ECDSA signature, HCS message) via `/v1/receipt/:id/verify`.
+
+M3 (live run: live sources including paid oracle7, AGREED, median 0.04809, sold at 0.005 USDC):
+
+- Revenue, x402 payment of 5000 atomic USDC: https://hashscan.io/testnet/transaction/0.0.7162784-1796379625-216901016
+- Paid input, 0.01 HBAR to oracle7.lien.eth (1,000,000 tinybars): https://hashscan.io/testnet/transaction/0.0.7162784-1796379621-165120800
+- HCS `answers` message, sequence number 5: https://hashscan.io/testnet/transaction/0.0.11726403-1796379624-172267381 (mirror: https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11726423/messages/5)
+- HCS `ledger` batch, sequence number 1, three events (sale, oracle7 cost, HCS fee): https://hashscan.io/testnet/transaction/0.0.11726403-1796379632-124480660 (mirror: https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11726426/messages/1)
+- Margin on that sale: 0.005 USDC revenue minus about 0.000479 oracle7 cost and 0.0001 HCS fee, about 0.00442 USDC (88%).
 
 ## AI use disclosure
 

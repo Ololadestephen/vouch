@@ -5,7 +5,7 @@ import {
   ledgerEventsToCsv,
   tinybarsToUsd,
 } from "../ledger/math.js";
-import { type AdaptivePriceDecision, PRICING_POLICY_DESCRIPTION, evaluateAdaptivePrice } from "../pricing/adaptive.js";
+import { type AdaptivePriceDecision, evaluateAdaptivePrice } from "../pricing/adaptive.js";
 import type { LedgerEvent, LedgerStore } from "../storage/ledger-db.js";
 import type { StoredReceipt } from "../storage/receipts-db.js";
 import { buildBooksResponse } from "./response.js";
