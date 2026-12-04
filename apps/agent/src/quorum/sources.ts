@@ -73,13 +73,22 @@ async function fetchOne(
   }
 }
 
-export const fetchPriceSources: SourceFetcher = async (pair, fetchImpl = fetch) => {
-  const results = await Promise.all(SOURCES[pair].map((definition) => fetchOne(definition, fetchImpl)));
-  const samples: RawPriceSample[] = [];
-  const failedSources: FailedSource[] = [];
-  for (const result of results) {
-    if ("error" in result) failedSources.push(result);
-    else samples.push(result);
-  }
-  return { samples, failedSources };
-};
+export type PaidPriceSource = { fetchPrice(pair: SupportedPair): Promise<RawPriceSample | FailedSource> };
+
+export function createPriceSourceFetcher(paidSource?: PaidPriceSource, fetchImpl: typeof fetch = fetch): SourceFetcher {
+  return async (pair, callFetch = fetchImpl) => {
+    const results = await Promise.all([
+      ...SOURCES[pair].map((definition) => fetchOne(definition, callFetch)),
+      ...(paidSource ? [paidSource.fetchPrice(pair)] : []),
+    ]);
+    const samples: RawPriceSample[] = [];
+    const failedSources: FailedSource[] = [];
+    for (const result of results) {
+      if ("error" in result) failedSources.push(result);
+      else samples.push(result);
+    }
+    return { samples, failedSources };
+  };
+}
+
+export const fetchPriceSources: SourceFetcher = createPriceSourceFetcher();

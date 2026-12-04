@@ -7,6 +7,7 @@ import {
   Status,
   TokenAssociateTransaction,
 } from "@hiero-ledger/sdk";
+import type { LedgerBatchPublisher } from "../../ledger/batcher.js";
 import type { AnswerHcsEnvelope, AnswersPublisher } from "../../receipts/service.js";
 import { hashScanTxUrl } from "./client.js";
 
@@ -80,6 +81,15 @@ export function createHederaAnswersPublisher(client: Client, topicId: string): A
   return {
     async publishAnswer(envelope: AnswerHcsEnvelope) {
       const { sequenceNumber, transactionId } = await submitHcsMessage(client, topicId, JSON.stringify(envelope));
+      return { topicId, sequenceNumber, transactionId };
+    },
+  };
+}
+
+export function createHederaLedgerPublisher(client: Client, topicId: string): LedgerBatchPublisher {
+  return {
+    async publishBatch(message: string) {
+      const { sequenceNumber, transactionId } = await submitHcsMessage(client, topicId, message);
       return { topicId, sequenceNumber, transactionId };
     },
   };

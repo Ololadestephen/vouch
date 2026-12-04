@@ -4,7 +4,13 @@ export type SupportedPair = (typeof SUPPORTED_PAIRS)[number];
 
 export type QuorumStatus = "AGREED" | "DISPUTED";
 
-export type RawPriceSample = { source: string; value: number; fetchedAt: string; sourceHash: string };
+export type RawPriceSample = {
+  source: string;
+  value: number;
+  fetchedAt: string;
+  sourceHash: string;
+  costGroupId?: string;
+};
 
 export type EvaluatedSource = RawPriceSample & { deviationPct: number; outlier: boolean };
 
