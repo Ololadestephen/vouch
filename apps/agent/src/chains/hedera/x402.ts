@@ -15,6 +15,7 @@ export type HederaX402Options = {
   usdcTokenId: string;
   priceUsdcAtomic: string;
   network: "hedera:testnet";
+  publicBaseUrl: string;
   resolvePrice?: (context: HTTPRequestContext) => Promise<ResolvedPrice>;
 };
 
@@ -58,6 +59,7 @@ export function createHederaX402Middleware(options: HederaX402Options): Middlewa
           payTo: options.agentAccountId,
           price: options.resolvePrice ?? staticPrice,
         },
+        resource: `${options.publicBaseUrl}/v1/price`,
         description: PRICE_DESCRIPTION,
         mimeType: "application/json",
         extensions: declareDiscoveryExtension({

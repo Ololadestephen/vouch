@@ -31,7 +31,7 @@ async function isIndexedInBazaar(blocky402Url: string, resourceUrl: string): Pro
     const body = await getJson<{ items: { resource: string }[] }>(
       `${blocky402Url}/discovery/resources?limit=${BAZAAR_LIMIT}`,
     );
-    return body.items.some((item) => item.resource.startsWith(resourceUrl)) ? true : undefined;
+    return body.items.some((item) => item.resource === resourceUrl) ? true : undefined;
   });
   return found === true;
 }

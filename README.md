@@ -73,6 +73,12 @@ M3 (live run: live sources including paid oracle7, AGREED, median 0.04809, sold 
 - HCS `ledger` batch, sequence number 1, three events (sale, oracle7 cost, HCS fee): https://hashscan.io/testnet/transaction/0.0.11726403-1796379632-124480660 (mirror: https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11726426/messages/1)
 - Margin on that sale: 0.005 USDC revenue minus about 0.000479 oracle7 cost and 0.0001 HCS fee, about 0.00442 USDC (88%).
 
+M3.5 (public deployment, `apps/agent` on Fly.io, Hedera testnet):
+
+- Live agent: https://vouch-hedera-agent.fly.dev (health: https://vouch-hedera-agent.fly.dev/health, books: https://vouch-hedera-agent.fly.dev/v1/books, agent card: https://vouch-hedera-agent.fly.dev/.well-known/agent.json). One machine in `iad` with a 1 GB volume at `/data` holding the SQLite receipts and ledger.
+- Remote paid call from the test buyer (`pnpm smoke:remote https://vouch-hedera-agent.fly.dev`): HBAR-USDC median 0.04823, `AGREED`, five sources. Settled payment: https://hashscan.io/testnet/transaction/0.0.7162784-1796381337-287104154. HCS `answers` message, sequence number 7: https://hashscan.io/testnet/transaction/0.0.11726403-1796381342-868220059. The receipt verified through the public `/v1/receipt/:id/verify` and `/v1/books` showed the sale clearing its costs (margin about 0.00442 USDC).
+- Blocky402 Bazaar lists the public resource `https://vouch-hedera-agent.fly.dev/v1/price` (https://api.testnet.blocky402.com/discovery/resources). The test buyer is a builder wallet, so these two sales count as builder revenue, not outside revenue.
+
 ## AI use disclosure
 
 This project was built from scratch during the ETHGlobal Agentic Markets hackathon with the help of AI coding assistants, which wrote and reviewed much of the code under human direction. No code predates the event.

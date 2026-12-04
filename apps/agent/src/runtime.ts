@@ -51,6 +51,7 @@ export function createAgentRuntime(config: AgentConfig, fetchSources?: SourceFet
     usdcTokenId: config.usdcTokenId,
     priceUsdcAtomic: config.priceUsdcAtomic,
     network: config.network,
+    publicBaseUrl: config.publicBaseUrl,
     resolvePrice: createPriceResolver({
       getBasePriceAtomic: () => books.getCurrentBasePriceAtomic(),
       asset: config.usdcTokenId,
