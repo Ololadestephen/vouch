@@ -15,8 +15,8 @@ const TOKENS_PER_MTOK = 1_000_000;
 const CATALOG_TTL_MS = 3_600_000;
 const CATALOG_RETRY_MS = 300_000;
 const CATALOG_TIMEOUT_MS = 5000;
-const REQUEST_TIMEOUT_MS = 20_000;
-const MAX_TOKENS = 150;
+const REQUEST_TIMEOUT_MS = 45_000;
+const MAX_TOKENS = 1000;
 const DEFAULT_API_URL = "https://cloud-api.near.ai/v1";
 
 const SYSTEM_PROMPT =
@@ -111,6 +111,7 @@ export function createNearAiClassifier(options: NearAiOptions): HeadlineClassifi
             model: options.model,
             temperature: 0,
             max_tokens: MAX_TOKENS,
+            chat_template_kwargs: { enable_thinking: false },
             response_format: { type: "json_object" },
             messages: [
               { role: "system", content: SYSTEM_PROMPT },

@@ -100,7 +100,7 @@ describe("NEAR AI classifier", () => {
     expect(url).toBe("https://cloud-api.near.ai/v1/chat/completions");
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer k");
     const body = JSON.parse(init.body as string);
-    expect(body).toMatchObject({ model: "Qwen/Qwen3.8-27B", temperature: 0, max_tokens: 150, response_format: { type: "json_object" } });
+    expect(body).toMatchObject({ model: "Qwen/Qwen3.8-27B", temperature: 0, max_tokens: 1000, chat_template_kwargs: { enable_thinking: false }, response_format: { type: "json_object" } });
     expect(body.messages.map((m: { role: string }) => m.role)).toEqual(["system", "user"]);
     expect(body.messages[1].content).toContain("[coindesk] Hedera adoption grows");
 

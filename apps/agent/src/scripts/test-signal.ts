@@ -33,7 +33,8 @@ async function main(): Promise<void> {
     const unpaid = await fetch(url);
     check(unpaid.status === 402, "unpaid request returns HTTP 402");
     const required = new x402HTTPClient(new x402Client()).getPaymentRequiredResponse((name) => unpaid.headers.get(name));
-    check(required.accepts[0]?.amount === config.priceUsdcAtomic, `quoted ${config.priceUsdcAtomic} atomic USDC`);
+    const { currentBasePriceAtomic } = await getJson(`${baseUrl}/health`);
+    check(required.accepts[0]?.amount === currentBasePriceAtomic, `quoted the current base price ${currentBasePriceAtomic} atomic USDC`);
     check(required.extensions !== undefined && "bazaar" in required.extensions, "402 declares the bazaar extension");
 
     const { httpClient, payFetch } = createBuyerClient(config);
