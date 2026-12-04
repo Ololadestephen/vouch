@@ -9,7 +9,7 @@ import { type EnsResolver, createIdentityService } from "./identity/service.js";
 import { type QuorumStatus, SUPPORTED_PAIRS } from "./quorum/types.js";
 import { createReceiptView } from "./receipt-view.js";
 import type { HcsMessageFetcher, ReceiptService } from "./receipts/service.js";
-import { PRICE_ATOMIC_HEADER, RECEIPT_ID_HEADER, registerAnswerRoutes } from "./routes/index.js";
+import { PRICE_ATOMIC_HEADER, RECEIPT_ID_HEADER, type TachiRouteDeps, registerAnswerRoutes } from "./routes/index.js";
 import type { SignalService } from "./signal/service.js";
 import { SUPPORTED_SIGNAL_ASSETS } from "./signal/types.js";
 
@@ -27,6 +27,7 @@ export type AgentAppOptions = {
   books: BooksService;
   fetchHcsMessage?: HcsMessageFetcher;
   resolveEns?: EnsResolver;
+  tachi?: TachiRouteDeps;
 };
 
 function parseLimit(raw: string | null): number {
@@ -35,7 +36,7 @@ function parseLimit(raw: string | null): number {
 }
 
 export function createAgentApp(options: AgentAppOptions): Hono {
-  const { config, x402Middleware, quorum, quoteQuorum, signal, receipts, books } = options;
+  const { config, x402Middleware, quorum, quoteQuorum, signal, receipts, books, tachi } = options;
   const fetchHcsMessage: HcsMessageFetcher =
     options.fetchHcsMessage ?? ((topicId, sequence) => fetchTopicMessage(config.mirrorUrl, topicId, sequence));
   const view = createReceiptView(config);
@@ -45,7 +46,7 @@ export function createAgentApp(options: AgentAppOptions): Hono {
     "*",
     cors({
       origin: "*",
-      exposeHeaders: ["PAYMENT-REQUIRED", "PAYMENT-RESPONSE", RECEIPT_ID_HEADER, PRICE_ATOMIC_HEADER],
+      exposeHeaders: ["PAYMENT-REQUIRED", "PAYMENT-RESPONSE", "X-Tachi-Payment-Required", RECEIPT_ID_HEADER, PRICE_ATOMIC_HEADER],
     }),
   );
 
@@ -81,7 +82,7 @@ export function createAgentApp(options: AgentAppOptions): Hono {
   app.get("/v1/identity", async (c) => c.json(await identity.get()));
   app.get("/.well-known/erc8004.json", (c) => c.json(buildErc8004Registration(config)));
 
-  registerAnswerRoutes(app, { config, x402Middleware, quorum, quoteQuorum, signal, receipts, books, view });
+  registerAnswerRoutes(app, { config, x402Middleware, quorum, quoteQuorum, signal, receipts, books, view, tachi });
 
   app.get("/v1/books", async (c) => c.json(await books.getBooks()));
 

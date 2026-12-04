@@ -1,9 +1,7 @@
 import { createAgentApp } from "./app.js";
 import { createHederaClient } from "./chains/hedera/client.js";
 import { createHederaAnswersPublisher } from "./chains/hedera/hcs.js";
-import { createHederaX402Middleware } from "./chains/hedera/x402.js";
 import type { AgentConfig } from "./config.js";
-import { createPriceResolver } from "./pricing/resolver.js";
 import { createQuorumService } from "./quorum/service.js";
 import { type SourceFetcher, createPriceSourceFetcher, fetchPriceSources } from "./quorum/sources.js";
 import { createReceiptService } from "./receipts/service.js";
@@ -12,8 +10,15 @@ import { ReceiptsStore } from "./storage/receipts-db.js";
 import { openSqlite } from "./storage/sqlite.js";
 import { type HederaBooks, createHederaBooks } from "./wiring/hedera-books.js";
 import { createSignalWiring } from "./wiring/signal.js";
+import { createTachiWiring } from "./wiring/tachi.js";
+import { createX402Wiring } from "./wiring/x402.js";
 
-export type AgentRuntime = { app: ReturnType<typeof createAgentApp>; books: HederaBooks["books"]; close(): void };
+export type AgentRuntime = {
+  app: ReturnType<typeof createAgentApp>;
+  books: HederaBooks["books"];
+  tachiStore: ReturnType<typeof createTachiWiring>["store"];
+  close(): void;
+};
 
 export function createAgentRuntime(config: AgentConfig, fetchSources?: SourceFetcher): AgentRuntime {
   const { agentAccountId, agentPrivateKey, hcsAnswersTopicId, hcsLedgerTopicId } = config;
@@ -45,27 +50,25 @@ export function createAgentRuntime(config: AgentConfig, fetchSources?: SourceFet
     agentAccountId,
   });
 
-  const x402Middleware = createHederaX402Middleware({
-    blocky402Url: config.blocky402Url,
-    agentAccountId,
-    usdcTokenId: config.usdcTokenId,
-    priceUsdcAtomic: config.priceUsdcAtomic,
-    network: config.network,
-    publicBaseUrl: config.publicBaseUrl,
-    resolveSignalPrice: async () => ({ amount: books.getCurrentBasePriceAtomic(), asset: config.usdcTokenId }),
-    resolvePrice: createPriceResolver({
-      getBasePriceAtomic: () => books.getCurrentBasePriceAtomic(),
-      asset: config.usdcTokenId,
-      quoteQuorum,
-    }),
-  });
+  const x402Middleware = createX402Wiring({ config, agentAccountId, books, quoteQuorum });
 
+  const tachi = createTachiWiring(config, db, createEcdsaSigner(agentPrivateKey));
   books.startPricingLoop();
   batcher.start();
 
   return {
-    app: createAgentApp({ config, x402Middleware, quorum, quoteQuorum, signal: createSignalWiring(config, books), receipts, books }),
+    app: createAgentApp({
+      config,
+      x402Middleware,
+      quorum,
+      quoteQuorum,
+      signal: createSignalWiring(config, books),
+      receipts,
+      books,
+      tachi,
+    }),
     books,
+    tachiStore: tachi.store,
     close: () => {
       books.stopPricingLoop();
       batcher.stop();

@@ -1,5 +1,5 @@
 import { x402Client, x402HTTPClient } from "@x402/core/client";
-import type { Hono, MiddlewareHandler } from "hono";
+import type { Context, Hono, MiddlewareHandler } from "hono";
 import { readSettlement } from "../chains/hedera/x402.js";
 import type { BooksService } from "../books/types.js";
 import type { AgentConfig } from "../config.js";
@@ -7,6 +7,7 @@ import type { QuorumService } from "../quorum/service.js";
 import type { createReceiptView } from "../receipt-view.js";
 import { type ReceiptService, SIGNAL_ENDPOINT } from "../receipts/service.js";
 import type { SignalService } from "../signal/service.js";
+import type { TachiRouteDeps } from "../chains/tachi/middleware.js";
 import type { StoredReceipt } from "../storage/receipts-db.js";
 
 export const RECEIPT_ID_HEADER = "X-Vouch-Receipt-Id";
@@ -21,9 +22,18 @@ export type AnswerRouteDeps = {
   receipts: ReceiptService;
   books: BooksService;
   view: ReturnType<typeof createReceiptView>;
+  tachi?: TachiRouteDeps;
 };
 
-export function registerPaidEndpoint(app: Hono, path: string, deps: AnswerRouteDeps, validate: MiddlewareHandler): void {
+export type AlternatePayment = { when: (c: Context) => boolean; middleware: MiddlewareHandler };
+
+export function registerPaidEndpoint(
+  app: Hono,
+  path: string,
+  deps: AnswerRouteDeps,
+  validate: MiddlewareHandler,
+  alternate?: AlternatePayment,
+): void {
   const { config, x402Middleware, receipts, books } = deps;
   const settlementReader = new x402HTTPClient(new x402Client());
 
@@ -59,7 +69,7 @@ export function registerPaidEndpoint(app: Hono, path: string, deps: AnswerRouteD
 
   app.use(path, validate);
   app.use(path, capturePayment);
-  app.use(path, x402Middleware);
+  app.use(path, (c, next) => (alternate?.when(c) ? alternate.middleware(c, next) : x402Middleware(c, next)));
 }
 
 export function anchorAnswer(

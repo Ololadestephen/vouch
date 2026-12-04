@@ -2,6 +2,7 @@ import type { MiddlewareHandler } from "hono";
 import { createAgentApp } from "../app.js";
 import { parseConfig } from "../config.js";
 import type { ClassifierVote, FailedSignalSource } from "../signal/types.js";
+import type { TachiRouteDeps } from "../chains/tachi/middleware.js";
 import type { EnsResolver } from "../identity/service.js";
 import { createFixtureBooks } from "./books-fixture.js";
 import { ORACLE_GROUP, createFixtureQuorums } from "./quorum-fixture.js";
@@ -31,6 +32,7 @@ export function build(
     balanceUsdc?: number;
     signalResults?: (ClassifierVote | FailedSignalSource)[];
     resolveEns?: EnsResolver;
+    tachi?: TachiRouteDeps;
   } = {},
 ) {
   const values = options.values ?? [0.1, 0.1001, 0.0999];
@@ -63,6 +65,7 @@ export function build(
     receipts,
     books,
     resolveEns: options.resolveEns,
+    tachi: options.tachi,
     x402Middleware: options.middleware ?? (async (_c, next) => next()),
     fetchHcsMessage: async (_topic, sequence) => {
       const envelope = published.get(sequence);
