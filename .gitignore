@@ -1,0 +1,50 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build & test outputs
+dist/
+build/
+.next/
+out/
+coverage/
+.turbo/
+*.tsbuildinfo
+
+# Local data & SQLite
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+data/
+
+# Secrets & environment
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+secrets/
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+pnpm-debug.log*
+
+# Notes, scratch, private docs & chat exports
+notes/
+scratch/
+private/
+chat-exports/
+*.notes.md
+*.scratch.*
+*.private.*
+
+# Tooling & OS
+.desloppify/
+.DS_Store
+.vscode/
+.idea/
