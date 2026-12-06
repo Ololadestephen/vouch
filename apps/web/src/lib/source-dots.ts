@@ -5,7 +5,9 @@ export type Dot = { kind: DotKind; title: string };
 
 const DEVIATION_PERCENT = 100;
 
-export function sourceDots(row: ReceiptRow): { dots: Dot[]; label: string } {
+export type DotSource = Pick<ReceiptRow, "endpoint" | "stance" | "sources" | "failedSources" | "votes" | "failedClassifiers">;
+
+export function sourceDots(row: DotSource): { dots: Dot[]; label: string } {
   const dots: Dot[] = [];
   if (row.endpoint === "/v1/signal") {
     for (const vote of row.votes ?? []) {

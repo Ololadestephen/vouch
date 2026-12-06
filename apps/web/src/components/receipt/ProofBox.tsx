@@ -1,7 +1,6 @@
 import { hashScanFor, shortAccount } from "../../lib/api";
 import type { ReceiptDetail } from "../../lib/receipt-types";
 import { HashChip } from "../HashChip";
-import { VerifyReceiptButton } from "../VerifyReceiptButton";
 
 export function ProofBox({ receipt }: { receipt: ReceiptDetail }) {
   const { hcs, payment } = receipt;
@@ -9,7 +8,7 @@ export function ProofBox({ receipt }: { receipt: ReceiptDetail }) {
   const paid = payment?.priceAtomic ? Number(payment.priceAtomic) / 1_000_000 : null;
   return (
     <section className="card">
-      <h2>Proof</h2>
+      <h2>Proof details</h2>
       <dl className="proof mono">
         <dt>Payload hash</dt>
         <dd>
@@ -52,16 +51,6 @@ export function ProofBox({ receipt }: { receipt: ReceiptDetail }) {
           )}
         </dd>
       </dl>
-      <VerifyReceiptButton
-        input={{
-          receiptId: receipt.receiptId,
-          payloadJson: receipt.payloadJson,
-          payloadHash: receipt.payloadHash,
-          signature: receipt.signature,
-          signerAddress: receipt.signerAddress,
-          hcs: hcs && { topicId: hcs.topicId, sequenceNumber: hcs.sequenceNumber, mirrorMessageUrl: hcs.mirrorMessageUrl },
-        }}
-      />
     </section>
   );
 }

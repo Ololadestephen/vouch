@@ -555,12 +555,6 @@ tr.outlier td {
   color: var(--warn);
 }
 
-.value-big {
-  margin-right: 8px;
-  font-size: var(--fs-2);
-  font-variant-numeric: tabular-nums slashed-zero;
-}
-
 .proof {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -1261,5 +1255,127 @@ ol.plain li {
   .col-4 > .card {
     position: sticky;
     top: 72px;
+  }
+}
+
+.receipt-value {
+  margin: 8px 0 12px;
+  overflow-wrap: anywhere;
+}
+
+.chain {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chain-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 16px 0 0;
+}
+
+.chain-step::before {
+  position: absolute;
+  top: 15px;
+  left: 32px;
+  right: 0;
+  height: 1px;
+  background: var(--line-2);
+  content: "";
+}
+
+.chain-step:last-child::before {
+  display: none;
+}
+
+.chain-step.ok::before {
+  background: var(--up);
+}
+
+.ring {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  background: var(--panel-solid);
+  color: var(--faint);
+}
+
+.chain-step.checking .ring {
+  border-color: var(--accent);
+  color: var(--accent);
+  animation: ring-pulse 1.2s ease-out infinite;
+}
+
+.chain-step.ok .ring {
+  border-color: var(--up);
+  color: var(--up);
+}
+
+.chain-step.fail .ring {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.chain-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.verify-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+@keyframes ring-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  100% {
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+}
+
+@media (max-width: 640px) {
+  .chain {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .chain-step {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 16px;
+    padding: 0;
+  }
+
+  .chain-step::before {
+    top: 32px;
+    bottom: -16px;
+    left: 15px;
+    right: auto;
+    width: 1px;
+    height: auto;
+  }
+
+  .chain-step .ring {
+    grid-row: 1 / span 2;
   }
 }

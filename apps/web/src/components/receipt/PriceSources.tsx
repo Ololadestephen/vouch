@@ -24,7 +24,7 @@ export function PriceSources({ sources, failed }: { sources?: SourceRow[]; faile
                 <td className="mono">{row.source}</td>
                 <td className="num">{row.value}</td>
                 <td className="num">{(row.deviationPct * 100).toFixed(3)}%</td>
-                <td>{row.outlier ? <span className="status disputed">OUTLIER</span> : <span className="status agreed">IN QUORUM</span>}</td>
+                <td>{row.outlier ? <span className="status disputed">OUTLIER</span> : <span className="badge">IN QUORUM</span>}</td>
                 <td>{formatTime(row.fetchedAt)}</td>
                 <td>
                   <HashChip value={row.sourceHash} />
