@@ -1,7 +1,7 @@
 {
-  "name": "@vouch/client",
+  "name": "@ololadestephen/vouch-client",
+  "description": "Buyer SDK and MCP server for Vouch: verified, HCS-anchored market data over x402 on Hedera",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -35,5 +35,30 @@
   },
   "devDependencies": {
     "tsx": "4.23.15"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ololadestephen/vouch.git",
+    "directory": "packages/client"
+  },
+  "homepage": "https://usevouch-nine.vercel.app/docs",
+  "keywords": [
+    "x402",
+    "hedera",
+    "hcs",
+    "ai-agent",
+    "market-data",
+    "mcp",
+    "oracle"
+  ],
+  "engines": {
+    "node": ">=22"
   }
 }

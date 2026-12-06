@@ -1,12 +1,16 @@
 ```ts
-import { createVouchClient } from "@vouch/client";
-const vouch = createVouchClient({ accountId: process.env.HEDERA_ACCOUNT_ID!, privateKey: process.env.HEDERA_PRIVATE_KEY! });
+import { createVouchClient } from "@ololadestephen/vouch-client";
+const vouch = createVouchClient({ accountId: process.env.HEDERA_ACCOUNT_ID!, privateKey: process.env.HEDERA_PRIVATE_KEY!, network: "hedera:testnet" }); // or "hedera:mainnet"
 const quote = await vouch.price("HBAR-USDC"); // 402 -> Hedera USDC settlement -> signed HCS-anchored answer
 ```
 
-# @vouch/client
+# @ololadestephen/vouch-client
 
-Buyer SDK and MCP server for [Vouch](https://usevouch.fly.dev): market data an agent can check, from an agent that pays its own way. Every call is paid per request over x402 in USDC on Hedera testnet. The client handles the `402`, signs the Hedera USDC transfer and retries for you. The package is not on npm yet; use it from this repo (`pnpm --filter @vouch/client build`).
+Buyer SDK and MCP server for [Vouch](https://usevouch.fly.dev): market data an agent can check, from an agent that pays its own way. Every call is paid per request over x402 in USDC on Hedera testnet or mainnet. The client handles the `402`, signs the Hedera USDC transfer and retries for you. 
+
+```bash
+npm i @ololadestephen/vouch-client
+```
 
 ## More calls
 
@@ -29,7 +33,7 @@ Answers carry `status` (`AGREED` or `DISPUTED`; disputed answers cost half), the
 
 ## MCP server (`vouch-mcp`)
 
-Tools: `vouch_get_price`, `vouch_get_signal`, `vouch_verify_receipt`, `vouch_get_books`. Build first, then point your client at `packages/client/dist/mcp-bin.js` (use your absolute path). Without `HEDERA_*` variables the paid tools return a clear error and the free tools still work.
+Tools: `vouch_get_price`, `vouch_get_signal`, `vouch_verify_receipt`, `vouch_get_books`. Run it with `npx`, no clone or build needed. Without `HEDERA_*` variables the paid tools return a clear error and the free tools still work.
 
 Claude Desktop (`claude_desktop_config.json`) and Cursor (`.cursor/mcp.json`):
 
@@ -37,8 +41,8 @@ Claude Desktop (`claude_desktop_config.json`) and Cursor (`.cursor/mcp.json`):
 {
   "mcpServers": {
     "vouch": {
-      "command": "node",
-      "args": ["/absolute/path/to/Vouch/packages/client/dist/mcp-bin.js"],
+      "command": "npx",
+      "args": ["-y", "-p", "@ololadestephen/vouch-client", "vouch-mcp"],
       "env": { "HEDERA_ACCOUNT_ID": "0.0.x", "HEDERA_PRIVATE_KEY": "<hex ECDSA key>" }
     }
   }
@@ -48,15 +52,15 @@ Claude Desktop (`claude_desktop_config.json`) and Cursor (`.cursor/mcp.json`):
 Claude Code:
 
 ```bash
-claude mcp add vouch -e HEDERA_ACCOUNT_ID=0.0.x -e HEDERA_PRIVATE_KEY=<hex ECDSA key> -- node /absolute/path/to/Vouch/packages/client/dist/mcp-bin.js
+claude mcp add vouch -e HEDERA_ACCOUNT_ID=0.0.x -e HEDERA_PRIVATE_KEY=<hex ECDSA key> -- npx -y -p @ololadestephen/vouch-client vouch-mcp
 ```
 
 Codex (`~/.codex/config.toml`):
 
 ```toml
 [mcp_servers.vouch]
-command = "node"
-args = ["/absolute/path/to/Vouch/packages/client/dist/mcp-bin.js"]
+command = "npx"
+args = ["-y", "-p", "@ololadestephen/vouch-client", "vouch-mcp"]
 env = { HEDERA_ACCOUNT_ID = "0.0.x", HEDERA_PRIVATE_KEY = "<hex ECDSA key>" }
 ```
 

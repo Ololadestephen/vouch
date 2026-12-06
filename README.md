@@ -19,13 +19,17 @@ Demo video: https://youtu.be/u4TTUSIbiX8
 
 ## Quickstart (3 lines to buy from Vouch)
 
+```bash
+npm i @ololadestephen/vouch-client
+```
+
 ```ts
-import { createVouchClient } from "@vouch/client";
-const vouch = createVouchClient({ accountId: process.env.HEDERA_ACCOUNT_ID!, privateKey: process.env.HEDERA_PRIVATE_KEY! });
+import { createVouchClient } from "@ololadestephen/vouch-client";
+const vouch = createVouchClient({ accountId: process.env.HEDERA_ACCOUNT_ID!, privateKey: process.env.HEDERA_PRIVATE_KEY!, network: "hedera:testnet" }); // or "hedera:mainnet"
 const quote = await vouch.price("HBAR-USDC"); // 402 -> Hedera USDC settlement -> signed HCS-anchored answer
 ```
 
-You need a funded Hedera testnet ECDSA account with USDC `0.0.429274` associated (faucets: https://portal.hedera.com/faucet and https://faucet.circle.com/). Then `vouch.signal("HBAR")` buys a news signal, `vouch.verify(quote.receiptId)` re-checks any answer and `vouch.books()` reads the public books. For MCP agents, `vouch-mcp` exposes the same calls as tools: setup for Claude Desktop, Claude Code, Cursor and Codex is in [`packages/client/README.md`](packages/client/README.md) and on the web app's `/docs` page.
+You need a funded Hedera testnet ECDSA account with USDC `0.0.429274` associated (faucets: https://portal.hedera.com/faucet and https://faucet.circle.com/). Then `vouch.signal("HBAR")` buys a news signal, `vouch.verify(quote.receiptId)` re-checks any answer and `vouch.books()` reads the public books. For MCP agents, `vouch-mcp` exposes the same calls as tools: setup (via `npx`, no clone needed) for Claude Desktop, Claude Code, Cursor and Codex is in [`packages/client/README.md`](packages/client/README.md) and on the web app's `/docs` page.
 
 ## Architecture
 

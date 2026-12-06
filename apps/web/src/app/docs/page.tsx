@@ -12,21 +12,23 @@ const AGENTBAZAAR_ID = "agt_3MMuum-osIG7";
 const ERC8004_AGENT_ID = "248";
 const ERC8004_REGISTER_TX = "0x993afb9a851b7fbaf0a7d2d74a4a2be732c5b0d2193ca38599acdfa7d2f919a5";
 
+const INSTALL = "npm i @ololadestephen/vouch-client";
+
 const MCP_JSON = `{
   "mcpServers": {
     "vouch": {
-      "command": "node",
-      "args": ["/absolute/path/to/Vouch/packages/client/dist/mcp-bin.js"],
+      "command": "npx",
+      "args": ["-y", "-p", "@ololadestephen/vouch-client", "vouch-mcp"],
       "env": { "HEDERA_ACCOUNT_ID": "0.0.x", "HEDERA_PRIVATE_KEY": "<hex ECDSA key>" }
     }
   }
 }`;
 
-const CLAUDE_CODE = "claude mcp add vouch -e HEDERA_ACCOUNT_ID=0.0.x -e HEDERA_PRIVATE_KEY=<hex ECDSA key> -- node /absolute/path/to/Vouch/packages/client/dist/mcp-bin.js";
+const CLAUDE_CODE = "claude mcp add vouch -e HEDERA_ACCOUNT_ID=0.0.x -e HEDERA_PRIVATE_KEY=<hex ECDSA key> -- npx -y -p @ololadestephen/vouch-client vouch-mcp";
 
 const CODEX_TOML = `[mcp_servers.vouch]
-command = "node"
-args = ["/absolute/path/to/Vouch/packages/client/dist/mcp-bin.js"]
+command = "npx"
+args = ["-y", "-p", "@ololadestephen/vouch-client", "vouch-mcp"]
 env = { HEDERA_ACCOUNT_ID = "0.0.x", HEDERA_PRIVATE_KEY = "<hex ECDSA key>" }`;
 
 const FLOW = `Request  GET /v1/price?pair=HBAR-USDC
@@ -77,6 +79,7 @@ export default async function Docs() {
           <span className="step">1</span> Install and import · <span className="step">2</span> set your Hedera account ·{" "}
           <span className="step">3</span> call
         </h2>
+        <pre className="mono">{INSTALL}</pre>
         <pre className="mono">{SDK_SNIPPET}</pre>
         <p className="muted">
           Set <code>HEDERA_ACCOUNT_ID</code> and <code>HEDERA_PRIVATE_KEY</code> (a funded ECDSA account with USDC associated:
@@ -131,8 +134,8 @@ export default async function Docs() {
         <h2>MCP setup</h2>
         <p className="muted">
           Tools: <code>vouch_get_price</code>, <code>vouch_get_signal</code>, <code>vouch_verify_receipt</code>,{" "}
-          <code>vouch_get_books</code>. Build the client first (<code>pnpm --filter @vouch/client build</code>) and use your
-          absolute path to <code>vouch-mcp</code>.
+          <code>vouch_get_books</code>. Run <code>vouch-mcp</code> with <code>npx</code>:
+          no clone or build needed.
         </p>
         <p className="muted">Claude Desktop (claude_desktop_config.json) and Cursor (.cursor/mcp.json):</p>
         <pre className="mono">{MCP_JSON}</pre>
