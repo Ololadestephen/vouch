@@ -4,6 +4,8 @@ export const HEDERA_TESTNET_CHAIN_ID = 296n;
 export const HEDERA_TESTNET_ERC8004_REGISTRY = "0x8004A818BFB912233c491871b3d84c89A494BD9e" as const;
 export const HEDERA_TESTNET_ERC8004_CONTRACT_ID = "0.0.7919997" as const;
 export const HEDERA_TESTNET_USDC_EVM = "0x0000000000000000000000000000000000068cda" as const;
+export const HEDERA_MAINNET_CHAIN_ID = 295n;
+export const HEDERA_MAINNET_USDC_EVM = `0x${(456858).toString(16).padStart(40, "0")}` as const;
 export const PAYMENT_PREFERENCE_DATA_KEY = "payment-preference" as const;
 
 const VERSION = 1;

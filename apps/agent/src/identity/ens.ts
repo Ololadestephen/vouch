@@ -11,6 +11,8 @@ import {
 import { sepolia } from "viem/chains";
 import { normalize, packetToBytes } from "viem/ens";
 import {
+  HEDERA_MAINNET_CHAIN_ID,
+  HEDERA_MAINNET_USDC_EVM,
   HEDERA_TESTNET_CHAIN_ID,
   HEDERA_TESTNET_ERC8004_CONTRACT_ID,
   HEDERA_TESTNET_ERC8004_REGISTRY,
@@ -90,7 +92,7 @@ function agentContext(input: VouchEnsRecordsInput): string {
     `- Hedera account: ${input.agentAccountId} (EVM ${input.agentEvmAddress})`,
     `- ERC-8004: eip155:${HEDERA_TESTNET_CHAIN_ID}:${HEDERA_TESTNET_ERC8004_REGISTRY} #${input.erc8004AgentId} (contract ${HEDERA_TESTNET_ERC8004_CONTRACT_ID})`,
     ...(input.holUaid ? [`- HCS-14 UAID: ${input.holUaid}`] : []),
-    "- Payments: x402 v2, USDC 0.0.429274 on Hedera testnet via Blocky402",
+    "- Payments: x402 v2, USDC 0.0.429274 on Hedera testnet or USDC 0.0.456858 on Hedera mainnet via Blocky402",
     `- Endpoints: ${base}/v1/price, ${base}/v1/signal, ${base}/v1/receipt/{id}, ${base}/v1/books`,
     `- Agent card: ${base}/.well-known/agent.json`,
     "- MCP: vouch-mcp (package @vouch/client)",
@@ -114,6 +116,7 @@ export function buildVouchEnsRecords(input: VouchEnsRecordsInput) {
   const ensip31DataHex = encodeEnsip31Preference([
     { chainId: HEDERA_TESTNET_CHAIN_ID, address: HEDERA_TESTNET_USDC_EVM },
     { chainId: HEDERA_TESTNET_CHAIN_ID },
+    { chainId: HEDERA_MAINNET_CHAIN_ID, address: HEDERA_MAINNET_USDC_EVM },
   ]);
   const dnsNameHex = dnsEncodeName(input.ensName);
   const call = (functionName: "setAddress" | "setText" | "setData", args: readonly unknown[]): Hex =>

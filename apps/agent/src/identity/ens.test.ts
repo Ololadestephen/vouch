@@ -54,6 +54,7 @@ describe("buildVouchEnsRecords", () => {
     expect(context).toContain("#248");
     expect(context).toContain("uaid:aid:test");
     expect(context).toContain("0.0.429274");
+    expect(context).toContain("0.0.456858");
   });
 
   it("uses a custom web URL when given", () => {
@@ -69,10 +70,11 @@ describe("buildVouchEnsRecords", () => {
     expect(withWeb.textRecords["agent-context"]).not.toContain("HCS-14");
   });
 
-  it("encodes the payment preference as Hedera testnet USDC then native HBAR", () => {
+  it("encodes the payment preference as Hedera testnet USDC, testnet HBAR, then mainnet USDC", () => {
     expect(decodeEnsip31Preference(records.ensip31DataHex)).toEqual([
       { version: 1, chainType: 0, chainId: 296n, address: HEDERA_TESTNET_USDC_EVM },
       { version: 1, chainType: 0, chainId: 296n, address: null },
+      { version: 1, chainType: 0, chainId: 295n, address: "0x000000000000000000000000000000000006f89a" },
     ]);
   });
 
