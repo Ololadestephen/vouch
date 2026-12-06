@@ -1246,3 +1246,20 @@ ol.plain li {
     text-align: right;
   }
 }
+
+.t-time,
+.t-value,
+.t-status,
+.t-buyer,
+.t-paid,
+.t-link {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+@media (min-width: 960px) {
+  .col-4 > .card {
+    position: sticky;
+    top: 72px;
+  }
+}

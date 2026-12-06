@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ratioWidth, segmentOpacity, stackWidths } from "../lib/bars";
+import { ratioWidth, scaleToMax, segmentOpacity, stackWidths } from "../lib/bars";
 import { formatDate } from "../lib/format";
 import type { NetworkTrackRecord, TrackRecordExample, TrackRecordResponse } from "../lib/track-record-types";
 import { CountUp } from "./CountUp";
@@ -92,6 +92,7 @@ function AgreementBlock({ record }: { record: NetworkTrackRecord }) {
 
 function OutliersBlock({ record }: { record: NetworkTrackRecord }) {
   const lead = record.outliersBySource.find((entry) => entry.examples.length > 0)?.examples[0];
+  const barWidths = scaleToMax(record.outliersBySource.map((entry) => entry.samplesSeen === 0 ? 0 : entry.outliersCaught / entry.samplesSeen));
   return (
     <div className="tr-block">
       <p className="micro">Outliers caught per source</p>
@@ -106,11 +107,11 @@ function OutliersBlock({ record }: { record: NetworkTrackRecord }) {
         <p className="muted">No outliers or failures recorded yet</p>
       ) : (
         <ul className="src-list">
-          {record.outliersBySource.map((entry) => (
+          {record.outliersBySource.map((entry, index) => (
             <li key={entry.source}>
               <span className="mono">{entry.source}</span>
               <span className="bar slim">
-                <Bar width={ratioWidth(entry.outliersCaught, entry.samplesSeen)} tone="warn" />
+                <Bar width={barWidths[index] ?? 0} tone="warn" />
               </span>
               <span className="mono">
                 {entry.outliersCaught} / {entry.samplesSeen}

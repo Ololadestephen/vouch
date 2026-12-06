@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ratioWidth, segmentOpacity, stackWidths } from "./bars";
+import { ratioWidth, scaleToMax, segmentOpacity, stackWidths } from "./bars";
 
 describe("bar shares", () => {
   it("computes a clamped ratio", () => {
@@ -22,5 +22,11 @@ describe("bar shares", () => {
 
   it("steps segment opacity down and floors it", () => {
     expect([0, 1, 2, 3, 9].map(segmentOpacity)).toEqual([1, 0.6, 0.35, 0.2, 0.2]);
+  });
+
+  it("scales rates so the largest fills the track", () => {
+    expect(scaleToMax([2 / 76, 2 / 87, 1 / 73, 0])).toEqual([100, expect.closeTo(87.36, 1), expect.closeTo(52.05, 1), 0]);
+    expect(scaleToMax([0, 0])).toEqual([0, 0]);
+    expect(scaleToMax([])).toEqual([]);
   });
 });
