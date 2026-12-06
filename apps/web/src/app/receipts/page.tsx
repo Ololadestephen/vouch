@@ -18,33 +18,37 @@ export default async function Receipts({ searchParams }: { searchParams: SearchP
 
   return (
     <main>
-      <h1>Receipts</h1>
-      <NetworkSwitch basePath="/receipts" active={network} />
-      <form method="get" action="/receipts" className="filters">
-        {network === "mainnet" ? <input type="hidden" name="network" value="mainnet" /> : null}
-        <label>
-          Endpoint
-          <select name="endpoint" defaultValue={endpoint}>
-            <option value="">All</option>
-            <option value="/v1/price">/v1/price</option>
-            <option value="/v1/signal">/v1/signal</option>
-          </select>
-        </label>
-        <label>
-          Status
-          <select name="status" defaultValue={status}>
-            <option value="">All</option>
-            <option value="AGREED">AGREED</option>
-            <option value="DISPUTED">DISPUTED</option>
-          </select>
-        </label>
-        <div className="field">
-          <label htmlFor="buyer">Buyer</label>
-          <input id="buyer" name="buyer" aria-label="Buyer account" defaultValue={buyer} className="mono" />
-        </div>
-        <button type="submit">Apply</button>
-        <Link href={network === "mainnet" ? "/receipts?network=mainnet" : "/receipts"}>Clear</Link>
-      </form>
+      <div className="books-head">
+        <h1>Receipts</h1>
+        <NetworkSwitch basePath="/receipts" active={network} />
+      </div>
+      <section className="card filter-bar">
+        <form method="get" action="/receipts" className="filters">
+          {network === "mainnet" ? <input type="hidden" name="network" value="mainnet" /> : null}
+          <label>
+            Endpoint
+            <select name="endpoint" defaultValue={endpoint}>
+              <option value="">All</option>
+              <option value="/v1/price">/v1/price</option>
+              <option value="/v1/signal">/v1/signal</option>
+            </select>
+          </label>
+          <label>
+            Status
+            <select name="status" defaultValue={status}>
+              <option value="">All</option>
+              <option value="AGREED">AGREED</option>
+              <option value="DISPUTED">DISPUTED</option>
+            </select>
+          </label>
+          <div className="field">
+            <label htmlFor="buyer">Buyer</label>
+            <input id="buyer" name="buyer" aria-label="Buyer account" defaultValue={buyer} className="mono" />
+          </div>
+          <button type="submit">Apply</button>
+          <Link href={network === "mainnet" ? "/receipts?network=mainnet" : "/receipts"}>Clear</Link>
+        </form>
+      </section>
       <LiveFeed receipts={receipts} builders={builders} title="Answers" emptyText="No matching receipts" />
     </main>
   );
