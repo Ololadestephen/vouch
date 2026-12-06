@@ -46,14 +46,8 @@ export default async function BooksPage({ searchParams }: { searchParams: Promis
       <LedgerTable entries={books.entries} />
       <KpiRail books={books} />
       <BooksRail summary={books.summary} />
-      <div className="grid12">
-        <div className="col-8">
-          <MarginTable rows={books.marginPerSale} />
-        </div>
-        <div className="col-4">
-          <PolicyPanel books={books} />
-        </div>
-      </div>
+      <MarginTable rows={books.marginPerSale} />
+      <PolicyPanel books={books} />
       {tachi?.configured ? <TachiSection tachi={tachi} /> : null}
     </main>
   );
