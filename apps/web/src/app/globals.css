@@ -549,6 +549,7 @@ nav.top {
 
 .wrap-text {
   min-width: 200px;
+  overflow-wrap: anywhere;
   white-space: normal;
 }
 
@@ -558,7 +559,7 @@ tr.outlier td {
 
 .proof {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: 8px 24px;
   margin: 12px 0;
 }
@@ -946,6 +947,15 @@ ol.plain li {
 @media (max-width: 640px) {
   :root {
     --gutter: 16px;
+  }
+
+  .proof {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px 0;
+  }
+
+  .proof dd {
+    margin-bottom: 8px;
   }
 
   .chart-wrap {
@@ -1501,4 +1511,19 @@ ol.plain li {
   .chain-step .ring {
     grid-row: 1 / span 2;
   }
+}
+
+table.wraps th,
+table.wraps td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+main,
+.card {
+  min-width: 0;
+}
+
+.chip.off {
+  color: var(--faint);
 }

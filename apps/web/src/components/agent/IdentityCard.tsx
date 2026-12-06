@@ -14,7 +14,7 @@ function describeEntry(entry: PaymentPreferenceEntry, index: number): string {
 }
 
 function Pill({ ok, children }: { ok: boolean | null; children: string }) {
-  return <span className={`status ${ok ? "agreed" : "pending"}`}>{children}</span>;
+  return <span className={`chip${ok ? "" : " off"}`}>{children}</span>;
 }
 
 export function IdentityCard({ identity }: { identity: Identity }) {
@@ -24,10 +24,10 @@ export function IdentityCard({ identity }: { identity: Identity }) {
       <h2>Identity</h2>
       {ens ? (
         <>
+          <p className="hero-number">
+            <a href={ens.explorerUrl}>{ens.ensName}</a>
+          </p>
           <p>
-            <a href={ens.explorerUrl} className="mono">
-              {ens.ensName}
-            </a>{" "}
             <a href={ens.appUrl}>ENS app</a> <Pill ok={ens.resolved}>RESOLVED</Pill> <Pill ok={ens.ensip25Verified}>ENSIP-25 VERIFIED</Pill>{" "}
             <Pill ok={ens.eacDelegatedToAgent}>EAC DELEGATED</Pill>
           </p>

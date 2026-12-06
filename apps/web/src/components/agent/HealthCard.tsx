@@ -14,7 +14,7 @@ export function HealthCard({ health, lastReceipt }: { health: Health | null; las
         <dl className="proof">
           <dt>Agent</dt>
           <dd>
-            <span className={`status ${health.status === "ok" ? "agreed" : "disputed"}`}>{health.status === "ok" ? "OK" : health.status}</span>{" "}
+            <span className="chip">{health.status === "ok" ? "OK" : `✗ ${health.status}`}</span>{" "}
             <span className="mono">{health.network}</span>
           </dd>
           <dt>Classifiers</dt>
@@ -39,7 +39,7 @@ export function HealthCard({ health, lastReceipt }: { health: Health | null; las
         </dl>
       ) : (
         <p>
-          <span className="status disputed">UNREACHABLE</span> <span className="muted">The agent did not answer its health check.</span>
+          <span className="chip">✗ UNREACHABLE</span> <span className="muted">The agent did not answer its health check.</span>
         </p>
       )}
     </section>

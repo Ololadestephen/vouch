@@ -40,7 +40,7 @@ export function PolicyCard({ books }: { books: Books | null }) {
         <p className="muted">The live pricing rule is unavailable right now.</p>
       )}
       <h3>Paid inputs</h3>
-      <table>
+      <table className="wraps">
         <tbody>
           {COSTS.map((row) => (
             <tr key={row.input}>
