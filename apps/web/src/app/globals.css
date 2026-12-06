@@ -661,3 +661,8 @@ h3 {
     grid-column: span 12;
   }
 }
+
+pre.wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

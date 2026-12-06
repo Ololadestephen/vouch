@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { CopyButton } from "./CopyButton";
 
-type Probe = { status: number; amount?: string; asset?: string; payTo?: string; feePayer?: string; bazaar: boolean; error?: string };
+type Accept = { network: string; amount: string; asset: string; payTo: string; feePayer?: string };
+type Probe = { status: number; accepts?: Accept[]; bazaar: boolean; error?: string };
+
+const describeAccept = (accept: Accept): string =>
+  `${accept.network} · ${accept.amount} atomic (USDC ${accept.asset})\n  payTo ${accept.payTo} · feePayer ${accept.feePayer}`;
 
 const TARGETS = [
   { id: "HBAR-USDC", label: "price HBAR-USDC", path: "/v1/price?pair=HBAR-USDC" },
@@ -43,16 +47,12 @@ export function TryItCard({ agentUrl }: { agentUrl: string }) {
         return;
       }
       const decoded = JSON.parse(atob(header)) as {
-        accepts: { amount: string; asset: string; payTo: string; extra?: { feePayer?: string } }[];
+        accepts: { network: string; amount: string; asset: string; payTo: string; extra?: { feePayer?: string } }[];
         extensions?: Record<string, unknown>;
       };
-      const accepted = decoded.accepts[0];
       setProbe({
         status: response.status,
-        amount: accepted?.amount,
-        asset: accepted?.asset,
-        payTo: accepted?.payTo,
-        feePayer: accepted?.extra?.feePayer,
+        accepts: decoded.accepts.map(({ extra, ...accept }) => ({ ...accept, feePayer: extra?.feePayer })),
         bazaar: decoded.extensions !== undefined && "bazaar" in decoded.extensions,
       });
     } catch (error) {
@@ -91,10 +91,10 @@ export function TryItCard({ agentUrl }: { agentUrl: string }) {
         </button>
       </div>
       {probe ? (
-        <pre className="mono">
+        <pre className="mono wrap">
           {probe.error
             ? `HTTP ${probe.status || "error"}: ${probe.error}`
-            : `HTTP ${probe.status}\namount: ${probe.amount} atomic\nasset: ${probe.asset}\npayTo: ${probe.payTo}\nfeePayer: ${probe.feePayer}\nbazaar: ${probe.bazaar ? "discoverable" : "no"}`}
+            : [`HTTP ${probe.status}`, ...(probe.accepts ?? []).map(describeAccept), `bazaar: ${probe.bazaar ? "discoverable" : "no"}`].join("\n")}
         </pre>
       ) : null}
     </section>
