@@ -233,6 +233,3 @@ A live run (`pnpm tachi:demo https://usevouch.fly.dev`) showed the full flow: a 
 - **Trusted services:** the Blocky402 facilitator, the upstream exchanges and RSS feeds, TypeSafe Jev and NEAR AI Cloud.
 - **Known limitations:** these are testnet and Signet keys held by the server. The Tachi side verifies a payment from the on-chain event but cannot bind the request to the payer's identity, so anyone holding a valid payment transaction can present it once. Production owner caps would move to Taurus Vault.
 
-## AI use disclosure
-
-Vouch was built from scratch during the ETHGlobal Agentic Markets hackathon (Dec 4 to 6, 2026) with AI coding assistants, which wrote and reviewed much of the code under human direction. No code predates the event.
