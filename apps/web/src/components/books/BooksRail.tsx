@@ -8,17 +8,17 @@ export function BooksRail({ summary, network }: { summary: BooksSummary; network
   const href = booksPath(network);
   return (
     <div className="rail four">
-      <Cell href={href} label="Balance">
-        <CountUp value={summary.balanceTotalUsd} kind="usd" />
+      <Cell href={href} label="Outside revenue (USDC)">
+        <CountUp value={summary.outsideRevenueUsd} kind="usd" />
       </Cell>
-      <Cell href={href} label="Avg daily burn">
-        <CountUp value={summary.avgDailyCostUsd} kind="usd" />
+      <Cell href={href} label="Costs (USD)">
+        <CountUp value={summary.totalCostsUsd} kind="usd" />
       </Cell>
       <Cell href={href} label="Avg margin per sale">
         {margin === null ? "n/a" : <CountUp value={margin} kind="usd" />}
       </Cell>
-      <Cell href={href} label="Net total profit">
-        <CountUp value={summary.netTotalProfitUsd} kind="usd" />
+      <Cell href={href} label="Runway (days)">
+        {summary.runwayDays === null ? "n/a" : <CountUp value={summary.runwayDays} kind="fixed1" />}
       </Cell>
     </div>
   );

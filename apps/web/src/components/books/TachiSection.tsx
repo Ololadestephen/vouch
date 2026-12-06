@@ -22,8 +22,12 @@ export function TachiSection({ tachi }: { tachi: TachiBooks }) {
         <dd className="mono">{tachi.chainId}</dd>
         <dt>Charges</dt>
         <dd>{summary.totalChargesCount}</dd>
-        <dt>tUSDC collected</dt>
-        <dd className="mono">{tusdc(summary.totalTestTokensAtomic)}</dd>
+        {summary.totalTestTokensAtomic === "0" ? null : (
+          <>
+            <dt>tUSDC collected</dt>
+            <dd className="mono">{tusdc(summary.totalTestTokensAtomic)}</dd>
+          </>
+        )}
         <dt>Daily-cap rejections</dt>
         <dd>{summary.capRejectionsCount}</dd>
         <dt>Unique buyers</dt>

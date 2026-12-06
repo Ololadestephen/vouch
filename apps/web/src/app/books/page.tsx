@@ -5,7 +5,8 @@ import { LedgerTable } from "../../components/books/LedgerTable";
 import { MarginTable } from "../../components/books/MarginTable";
 import { TachiSection } from "../../components/books/TachiSection";
 import { PolicyPanel } from "../../components/books/PolicyPanel";
-import { KpiRail } from "../../components/KpiRail";
+import { SeedLine } from "../../components/SeedLine";
+import { AllFigures } from "../../components/books/AllFigures";
 import { BooksRail } from "../../components/books/BooksRail";
 
 export const dynamic = "force-dynamic";
@@ -44,8 +45,9 @@ export default async function BooksPage({ searchParams }: { searchParams: Promis
       </div>
       <BooksChart series={books.cumulativeSeries} netOutsideProfitUsd={books.summary.netOutsideProfitUsd} />
       <LedgerTable entries={books.entries} />
-      <KpiRail books={books} network={network} />
       <BooksRail summary={books.summary} network={network} />
+      <SeedLine seed={books.seed} />
+      <AllFigures summary={books.summary} />
       <MarginTable rows={books.marginPerSale} />
       <PolicyPanel books={books} />
       {tachi?.configured ? <TachiSection tachi={tachi} /> : null}

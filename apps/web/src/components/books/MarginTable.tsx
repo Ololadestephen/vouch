@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatTime, formatUsd, shortAccount } from "../../lib/api";
 import type { MarginRow } from "../../lib/books-types";
+import { Disclosure } from "../Disclosure";
 import { StatusPill } from "../StatusPill";
 
 function statusOf(row: MarginRow): "AGREED" | "DISPUTED" | "PENDING" {
@@ -9,9 +10,7 @@ function statusOf(row: MarginRow): "AGREED" | "DISPUTED" | "PENDING" {
 
 export function MarginTable({ rows }: { rows: MarginRow[] }) {
   return (
-    <section className="card">
-      <h2>Margin per sale</h2>
-      <p className="muted">Each sale after its share of paid inputs and its HCS fee.</p>
+    <Disclosure title={`Margin per sale (${rows.length} sales)`}>
       {rows.length === 0 ? (
         <p className="muted">No sales yet</p>
       ) : (
@@ -61,6 +60,6 @@ export function MarginTable({ rows }: { rows: MarginRow[] }) {
           </table>
         </div>
       )}
-    </section>
+    </Disclosure>
   );
 }

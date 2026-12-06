@@ -43,8 +43,7 @@ export function LedgerTable({ entries }: { entries: LedgerEntry[] }) {
                     {entry.hcsHashScanTxUrl ? (
                       <>
                         {" "}
-                        <a href={entry.hcsHashScanTxUrl}>ledger #{entry.hcsSequenceNumber}</a>{" "}
-                        {entry.hcsMirrorMessageUrl ? <a href={entry.hcsMirrorMessageUrl}>json</a> : null}
+                        <a href={entry.hcsHashScanTxUrl}>ledger #{entry.hcsSequenceNumber}</a>
                       </>
                     ) : null}
                   </td>
