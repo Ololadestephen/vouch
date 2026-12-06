@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseConfig } from "./config.js";
+import { createFixtureMainnetRail } from "./test-support/mainnet-fixture.js";
 import { buildAgentCard, buildDirectories, buildErc8004Registration } from "./discovery.js";
 import { InsufficientSourcesError } from "./quorum/engine.js";
 import type { AnswerHcsEnvelope } from "./receipts/service.js";
@@ -299,5 +300,29 @@ describe("error boundaries", () => {
     expect(JSON.parse(text)).toEqual({ error: "internal server error" });
     expect(text).not.toContain("secret-detail");
     expect(text).not.toContain("/internal/path");
+  });
+});
+
+describe("GET /v1/track-record", () => {
+  it("splits testnet and mainnet and only counts HCS-anchored receipts", async () => {
+    const { rail } = createFixtureMainnetRail();
+    const { app } = build({ middleware: paid, mainnet: rail });
+    const sig = (network: string) => ({ "PAYMENT-SIGNATURE": Buffer.from(JSON.stringify({ accepted: { network } })).toString("base64") });
+    await app.request("/v1/price?pair=HBAR-USDC", { headers: sig("hedera:testnet") });
+    await app.request("/v1/price?pair=HBAR-USDC", { headers: sig("hedera:mainnet") });
+    await app.request("/v1/signal?asset=HBAR", { headers: sig("hedera:mainnet") });
+    const { status, body } = await get(app, "/v1/track-record");
+    expect(status).toBe(200);
+    expect(typeof body.generatedAt).toBe("string");
+    expect(body.testnet).toMatchObject({ network: "hedera:testnet", hcsAnswersTopicId: "0.0.2001", totalAnswers: 1, priceAnswers: 1, signalAnswers: 0 });
+    expect(body.mainnet).toMatchObject({ network: "hedera:mainnet", hcsAnswersTopicId: "0.0.3001", totalAnswers: 2, priceAnswers: 1, signalAnswers: 1 });
+    expect(body.mainnet.hcsAnswersTopicUrl).toBe("https://hashscan.io/mainnet/topic/0.0.3001");
+    expect(body.mainnet.agreedExamples[0].hcsMirrorMessageUrl).toContain("https://mainnet.mirror.test/api/v1/topics/0.0.3001/messages/");
+  });
+
+  it("returns mainnet null when mainnet is not configured", async () => {
+    const body = (await get(build().app, "/v1/track-record")).body;
+    expect(body.mainnet).toBeNull();
+    expect(body.testnet.totalAnswers).toBe(0);
   });
 });

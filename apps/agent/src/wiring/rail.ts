@@ -8,6 +8,7 @@ import type { SignalService } from "../signal/service.js";
 export type HederaRail = {
   network: HederaNetwork;
   agentAccountId: string;
+  hcsAnswersTopicId: string;
   usdcTokenId: string;
   mirrorUrl: string;
   quorum: QuorumService;

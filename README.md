@@ -88,6 +88,26 @@ Identity on Sepolia ENSv2 (`vouch.eth`): its own PermissionedResolver proxy `0x6
 
 **Adaptive pricing (checked every 6 hours).** Runway (balance divided by average daily cost) under 7 days raises the base price 20% and pauses paid inputs. Over 30 days it lowers the price 20%, but only if the last 6 hours had at least one outside sale; otherwise it holds ("no outside demand yet, price held"). A floor of 0.003 USDC (3000 atomic) keeps the margin at or above 80%. Every change is recorded with its reason and shown on `/books`.
 
+## Why pay when free data exists?
+
+Every price and signal answer is signed, anchored on Hedera Consensus Service (HCS) and counted in the free `GET /v1/track-record` endpoint, which is built only from receipts already on HCS. Live numbers (Dec 6, 2026):
+
+| | Hedera testnet (topic `0.0.11726423`) | Hedera mainnet (topic `0.0.10976865`) |
+|---|---|---|
+| HCS-anchored answers | 149 (91 price, 58 signal) | 5 (4 price, 1 signal) |
+| Agreed / disputed | 126 / 23 | 5 / 0 |
+| Outliers caught | 7 (kraken 2, saucerswap 2, oracle7 2, okx 1) | 1 (saucerswap) |
+| Source failures caught | 96 | 0 |
+
+- **Bad quotes are caught, not passed on.** One free feed can drift or be wrong for a minute and you would never know. Vouch compares independent sources, flags the outlier against the median and records which source it was. That includes SaucerSwap on both testnet and mainnet.
+- **Dead feeds are recorded too.** Each source that timed out or failed is counted per source, so an answer never silently rests on one survivor.
+- **Disagreement is priced in.** 23 testnet answers came back `DISPUTED`; buyers saw the disagreement and paid 50% less instead of trusting it.
+- **LLM signals show dissent.** Of 58 testnet signal answers, 35 were unanimous (3 of 3), 16 were 2 of 3 with one model dissenting, 5 were 2 of 2 with one classifier unavailable and 2 were a 1-of-2 split.
+- **Safe retries.** Send an `Idempotency-Key` header and a retry after a timeout returns the same answer and receipt (`Idempotency-Replayed: true`) without charging twice. Live proof: `pnpm test:idempotency` settled exactly one USDC payment across a paid call and two replays.
+- **Real outside use.** 14 unique outside payers made 140 paid calls (about $0.43 outside revenue on testnet).
+
+Every example in the response links to its receipt and its HCS message, and the Overview page of the web app shows the same card with a testnet / mainnet toggle: https://usevouch-nine.vercel.app/
+
 ## Setup
 
 Requirements: Node 22 (`.nvmrc`) and pnpm 12 (`corepack enable`). `.env.example` documents every variable with no secret values.

@@ -1,13 +1,19 @@
 import { KpiStrip } from "../components/KpiStrip";
+import { TrackRecordCard } from "../components/TrackRecordCard";
 import { LiveFeed } from "../components/LiveFeed";
 import { TryItCard } from "../components/TryItCard";
 import Link from "next/link";
-import { AGENT_URL, getBooks, getReceipts, getTachiBooks } from "../lib/api";
+import { AGENT_URL, getBooks, getReceipts, getTachiBooks, getTrackRecord } from "../lib/api";
 
 export const dynamic = "force-dynamic";
 
 export default async function Overview() {
-  const [books, receipts, tachi] = await Promise.all([getBooks(), getReceipts({ limit: 15 }), getTachiBooks()]);
+  const [books, receipts, tachi, trackRecord] = await Promise.all([
+    getBooks(),
+    getReceipts({ limit: 15 }),
+    getTachiBooks(),
+    getTrackRecord(),
+  ]);
   const builders = new Set(books?.entries.filter((entry) => entry.isBuilder).map((entry) => entry.counterparty));
 
   return (
@@ -29,6 +35,7 @@ export default async function Overview() {
           </Link>
         </p>
       ) : null}
+      <TrackRecordCard trackRecord={trackRecord} />
       <div className="grid12">
         <div className="col-8">
           <LiveFeed receipts={receipts} builders={builders} />

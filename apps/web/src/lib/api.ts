@@ -1,6 +1,7 @@
 import type { Books } from "./books-types";
 import type { Health, Identity } from "./identity-types";
 import type { TachiBooks } from "./tachi-types";
+import type { TrackRecordResponse } from "./track-record-types";
 import type { ReceiptDetail } from "./receipt-types";
 
 export type { Books, BooksSummary } from "./books-types";
@@ -51,6 +52,7 @@ export async function getReceipts(filters: ReceiptFilters = {}): Promise<Receipt
 }
 
 export const getReceipt = (id: string) => getJson<ReceiptDetail>(`/v1/receipt/${encodeURIComponent(id)}`);
+export const getTrackRecord = () => getJson<TrackRecordResponse>("/v1/track-record");
 export const getTachiBooks = () => getJson<TachiBooks>("/v1/tachi/books");
 export const getIdentity = () => getJson<Identity>("/v1/identity");
 

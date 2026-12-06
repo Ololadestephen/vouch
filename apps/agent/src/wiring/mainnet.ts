@@ -59,6 +59,7 @@ export function createMainnetRail(config: AgentConfig, freeQuorum: QuorumService
   return {
     network,
     agentAccountId,
+    hcsAnswersTopicId: answersTopicId,
     usdcTokenId: config.mainnetUsdcTokenId,
     mirrorUrl: config.mainnetMirrorUrl,
     quorum: freeQuorum,

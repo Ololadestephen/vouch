@@ -630,3 +630,34 @@ h3 {
   color: var(--warning);
   font-size: 13px;
 }
+
+.col-6 {
+  grid-column: span 6;
+  min-width: 0;
+}
+
+.switch button {
+  padding: 2px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.switch button.active {
+  color: var(--bg);
+  background: var(--accent);
+}
+
+.proof-pair {
+  margin-right: 8px;
+  font-size: 12px;
+}
+
+@media (max-width: 767px) {
+  .col-6 {
+    grid-column: span 12;
+  }
+}

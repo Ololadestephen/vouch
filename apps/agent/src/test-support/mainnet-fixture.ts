@@ -61,6 +61,7 @@ export function createFixtureMainnetRail(options: { values?: number[]; votes?: C
   const rail: HederaRail = {
     network: "hedera:mainnet",
     agentAccountId: "0.0.5001",
+    hcsAnswersTopicId: "0.0.3001",
     usdcTokenId: "0.0.456858",
     mirrorUrl: MAINNET_MIRROR,
     quorum: quoteQuorum,

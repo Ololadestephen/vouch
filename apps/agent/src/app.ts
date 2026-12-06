@@ -7,6 +7,7 @@ import { buildAgentCard, buildDirectories, buildErc8004Registration, buildMainne
 import type { QuorumService } from "./quorum/service.js";
 import { type EnsResolver, createIdentityService } from "./identity/service.js";
 import { type QuorumStatus, SUPPORTED_PAIRS } from "./quorum/types.js";
+import { computeNetworkTrackRecord } from "./track-record/service.js";
 import { createReceiptView } from "./receipt-view.js";
 import { IdempotencyStore } from "./storage/idempotency-db.js";
 import { IDEMPOTENCY_REPLAYED_HEADER } from "./routes/idempotency.js";
@@ -18,6 +19,7 @@ import { SUPPORTED_SIGNAL_ASSETS } from "./signal/types.js";
 
 const MILESTONE = "M4";
 const DEFAULT_LIST_LIMIT = 50;
+const TRACK_RECORD_LIMIT = 10_000;
 const MAX_LIST_LIMIT = 200;
 
 export type AgentAppOptions = {
@@ -49,6 +51,7 @@ export function createAgentApp(options: AgentAppOptions): Hono {
   const testnet: HederaRail = {
     network: config.network,
     agentAccountId: config.agentAccountId ?? "",
+    hcsAnswersTopicId: config.hcsAnswersTopicId ?? "",
     usdcTokenId: config.usdcTokenId,
     mirrorUrl: config.mirrorUrl,
     quorum,
@@ -115,6 +118,22 @@ export function createAgentApp(options: AgentAppOptions): Hono {
   app.get("/.well-known/erc8004.json", (c) => c.json(buildErc8004Registration(config)));
 
   registerAnswerRoutes(app, { config, x402Middleware, quorum, quoteQuorum, signal, receipts, books, view, tachi, testnet, mainnet, idempotency });
+
+  app.get("/v1/track-record", (c) => {
+    const compute = (rail: HederaRail) =>
+      computeNetworkTrackRecord({
+        network: rail.network,
+        hcsAnswersTopicId: rail.hcsAnswersTopicId,
+        mirrorUrl: rail.mirrorUrl,
+        publicBaseUrl: config.publicBaseUrl,
+        receipts: rail.receipts.list({ limit: TRACK_RECORD_LIMIT }),
+      });
+    return c.json({
+      generatedAt: new Date().toISOString(),
+      testnet: compute(testnet),
+      mainnet: mainnet ? compute(mainnet) : null,
+    });
+  });
 
   app.get("/v1/books", async (c) => {
     const rail = railByQuery(c);

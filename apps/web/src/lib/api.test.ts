@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { formatDate, formatPrice, formatTime, formatUsd, getBooks, getReceipts, shortAccount, shortHash } from "./api.js";
+import { getTrackRecord, formatDate, formatPrice, formatTime, formatUsd, getBooks, getReceipts, shortAccount, shortHash } from "./api.js";
 
 const original = globalThis.fetch;
 afterEach(() => {
@@ -56,5 +56,19 @@ describe("fetchers", () => {
     expect(query.get("status")).toBe("AGREED");
     expect(query.get("buyer")).toBe("0.0.9");
     expect(query.get("limit")).toBe("100");
+  });
+});
+
+describe("getTrackRecord", () => {
+  it("reads /v1/track-record and returns null when the agent fails", async () => {
+    const urls: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      urls.push(String(input));
+      return new Response(JSON.stringify({ generatedAt: "t", testnet: { totalAnswers: 3 }, mainnet: null }));
+    }) as typeof fetch;
+    expect((await getTrackRecord())?.testnet.totalAnswers).toBe(3);
+    expect(urls[0]).toMatch(/\/v1\/track-record$/);
+    globalThis.fetch = (async () => new Response("{}", { status: 500 })) as typeof fetch;
+    expect(await getTrackRecord()).toBeNull();
   });
 });
