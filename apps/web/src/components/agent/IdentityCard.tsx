@@ -1,18 +1,11 @@
 import { HASHSCAN } from "../../lib/api";
-import type { Identity, PaymentPreferenceEntry } from "../../lib/identity-types";
+import type { Identity } from "../../lib/identity-types";
+import { describePaymentEntry } from "../../lib/payment-preference";
 import { Disclosure } from "../Disclosure";
 import { HashChip } from "../HashChip";
 
-const USDC_EVM = "0x0000000000000000000000000000000000068cda";
 const SEPOLIA_ETHERSCAN = "https://sepolia.etherscan.io/address";
 const ENDPOINT_KEYS = ["agent-endpoint[a2a]", "agent-endpoint[ucp]", "agent-endpoint[web]"];
-
-function describeEntry(entry: PaymentPreferenceEntry): string {
-  const chain = entry.chainId === "296" ? "Hedera testnet (chain 296)" : `chain ${entry.chainId}`;
-  if (entry.address === null) return `${chain} · native HBAR`;
-  const asset = entry.address.toLowerCase() === USDC_EVM ? "USDC 0.0.429274" : entry.address;
-  return `${chain} · ${asset}`;
-}
 
 function Pill({ ok, children }: { ok: boolean | null; children: string }) {
   return <span className={`chip${ok ? "" : " off"}`}>{children}</span>;
@@ -53,7 +46,7 @@ export function IdentityCard({ identity }: { identity: Identity }) {
                 {ens.ensip31Raw ? null : "not set"}
                 <ol className="plain">
                   {ens.ensip31Decoded.map((entry) => (
-                    <li key={`${entry.chainId}-${entry.address}`}>{describeEntry(entry)}</li>
+                    <li key={`${entry.chainId}-${entry.address}`}>{describePaymentEntry(entry)}</li>
                   ))}
                 </ol>
               </dd>
