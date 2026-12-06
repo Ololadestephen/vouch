@@ -1,155 +1,163 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { formatDate } from "../lib/api";
+import { ratioWidth, segmentOpacity, stackWidths } from "../lib/bars";
+import { formatDate } from "../lib/format";
 import type { NetworkTrackRecord, TrackRecordExample, TrackRecordResponse } from "../lib/track-record-types";
+import { CountUp } from "./CountUp";
+import { ProofLink } from "./ProofLink";
 
-const percent = (value: number | null): string => (value === null ? "n/a" : `${(value * 100).toFixed(1)}%`);
+const percent = (value: number | null): React.ReactNode =>
+  value === null ? "n/a" : <CountUp value={value} kind="pct1" />;
 
 function Proofs({ examples }: { examples: TrackRecordExample[] }) {
   if (examples.length === 0) return <span className="muted">none yet</span>;
   return (
-    <>
+    <span className="proofs">
       {examples.map((example) => (
         <span key={example.receiptId} className="proof-pair">
-          <Link href={`/receipts/${example.receiptId}`}>receipt</Link>{" "}
-          <a href={example.hcsMirrorMessageUrl}>HCS #{example.hcsSequenceNumber}</a>{" "}
+          <ProofLink internal href={`/receipts/${example.receiptId}`}>
+            receipt
+          </ProofLink>{" "}
+          <ProofLink href={example.hcsMirrorMessageUrl}>HCS #{example.hcsSequenceNumber}</ProofLink>
         </span>
       ))}
-    </>
+    </span>
   );
 }
 
-function Tile({ label, value, note, children }: { label: string; value: string; note?: string; children: React.ReactNode }) {
-  return (
-    <div className="kpi">
-      <div className="label">{label}</div>
-      <div className="value">{value}</div>
-      {note ? <div className="note">{note}</div> : null}
-      <div className="note">{children}</div>
-    </div>
-  );
+function Bar({ width, tone, opacity }: { width: number; tone: "up" | "warn" | "accent" | "line"; opacity?: number }) {
+  return <span className={`bar-fill ${tone}`} style={{ "--w": `${width}%`, opacity } as React.CSSProperties} />;
 }
 
-function Tiles({ record }: { record: NetworkTrackRecord }) {
-  const outlier = record.outliersBySource.find((entry) => entry.examples.length > 0)?.examples[0];
+function AnswersBlock({ record }: { record: NetworkTrackRecord }) {
   const uptime = record.uptimeSinceLaunch;
   return (
-    <div className="kpis compact">
-      <Tile
-        label="HCS answers"
-        value={String(record.totalAnswers)}
-        note={`${record.priceAnswers} price · ${record.signalAnswers} signal`}
-      >
-        <a href={record.hcsAnswersTopicUrl}>topic {record.hcsAnswersTopicId}</a> · {uptime?.hcsSequenceRange ?? "no messages yet"}
-      </Tile>
-      <Tile
-        label="Agreed vs disputed"
-        value={`${percent(record.agreedRate)} / ${percent(record.disputedRate)}`}
-        note={`${record.agreedCount} agreed · ${record.disputedCount} disputed`}
-      >
-        <Proofs examples={[...record.agreedExamples.slice(0, 1), ...record.disputedExamples.slice(0, 1)]} />
-      </Tile>
-      <Tile
-        label="Outliers caught"
-        value={String(record.totalOutliersCaught)}
-        note={`${record.totalSourceFailuresCaught} source failures caught`}
-      >
-        {outlier ? <Proofs examples={[outlier]} /> : <a href={record.hcsAnswersTopicUrl}>topic {record.hcsAnswersTopicId}</a>}
-      </Tile>
-      <Tile
-        label="Uptime since launch"
-        value={uptime ? `${uptime.elapsedHours} h` : "n/a"}
-        note={uptime ? `${uptime.activeHours} active UTC hours` : undefined}
-      >
+    <div className="tr-block">
+      <p className="micro">HCS answers</p>
+      <p className="tr-big mono">
+        <CountUp value={record.totalAnswers} kind="int" />
+      </p>
+      <p className="muted">
+        {record.priceAnswers} price · {record.signalAnswers} signal
+      </p>
+      <p>
+        <ProofLink href={record.hcsAnswersTopicUrl}>topic {record.hcsAnswersTopicId}</ProofLink>{" "}
+        <span className="muted mono">{uptime?.hcsSequenceRange ?? "no messages yet"}</span>
+      </p>
+      <p className="micro">Uptime since launch</p>
+      <p className="mono">{uptime ? `${uptime.elapsedHours} h` : "n/a"}</p>
+      {uptime ? <p className="muted">{uptime.activeHours} active UTC hours</p> : null}
+      <p>
         {record.firstAnswerHcsUrl && record.lastAnswerHcsUrl ? (
           <>
-            <a href={record.firstAnswerHcsUrl}>first #{record.firstHcsSequence}</a> · <a href={record.lastAnswerHcsUrl}>latest #{record.lastHcsSequence}</a>
-            {record.firstAnswerAt ? ` · since ${formatDate(record.firstAnswerAt)}` : ""}
+            <ProofLink href={record.firstAnswerHcsUrl}>first #{record.firstHcsSequence}</ProofLink>{" "}
+            <ProofLink href={record.lastAnswerHcsUrl}>latest #{record.lastHcsSequence}</ProofLink>
+            {record.firstAnswerAt ? <span className="muted"> since {formatDate(record.firstAnswerAt)}</span> : null}
           </>
         ) : (
-          "no anchored answers yet"
+          <span className="muted">no anchored answers yet</span>
         )}
-      </Tile>
+      </p>
     </div>
   );
 }
 
-function SourceTable({ record }: { record: NetworkTrackRecord }) {
+function AgreementBlock({ record }: { record: NetworkTrackRecord }) {
+  const agreedWidth = ratioWidth(record.agreedCount, record.totalAnswers);
   return (
-    <div className="scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Source</th>
-            <th className="num">Outliers / seen</th>
-            <th className="num">Failures</th>
-            <th>Proof</th>
-          </tr>
-        </thead>
-        <tbody>
-          {record.outliersBySource.length === 0 ? (
-            <tr>
-              <td colSpan={4} className="muted">
-                No outliers or failures recorded yet
-              </td>
-            </tr>
-          ) : (
-            record.outliersBySource.map((entry) => (
-              <tr key={entry.source}>
-                <td className="mono">{entry.source}</td>
-                <td className="num">
-                  {entry.outliersCaught} / {entry.samplesSeen}
-                </td>
-                <td className="num">{entry.failuresCaught}</td>
-                <td>
-                  <Proofs examples={entry.examples} />
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+    <div className="tr-block">
+      <p className="micro">Agreed vs disputed</p>
+      <div className="bar" role="img" aria-label={`${record.agreedCount} agreed, ${record.disputedCount} disputed`}>
+        <Bar width={agreedWidth} tone="up" />
+        <Bar width={record.totalAnswers === 0 ? 0 : 100 - agreedWidth} tone="warn" />
+      </div>
+      <div className="legend-row">
+        <span className="status agreed">AGREED</span>
+        <span className="mono">
+          {record.agreedCount} · {percent(record.agreedRate)}
+        </span>
+        <Proofs examples={record.agreedExamples.slice(0, 1)} />
+      </div>
+      <div className="legend-row">
+        <span className="status disputed">DISPUTED</span>
+        <span className="mono">
+          {record.disputedCount} · {percent(record.disputedRate)}
+        </span>
+        <Proofs examples={record.disputedExamples.slice(0, 1)} />
+      </div>
     </div>
   );
 }
 
-function SplitTable({ record }: { record: NetworkTrackRecord }) {
+function OutliersBlock({ record }: { record: NetworkTrackRecord }) {
+  const lead = record.outliersBySource.find((entry) => entry.examples.length > 0)?.examples[0];
   return (
-    <div className="scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Split</th>
-            <th className="num">Count</th>
-            <th className="num">Share</th>
-            <th>Proof</th>
-          </tr>
-        </thead>
-        <tbody>
-          {record.signalVoteSplits.length === 0 ? (
-            <tr>
-              <td colSpan={4} className="muted">
-                No signal answers yet
-              </td>
-            </tr>
-          ) : (
-            record.signalVoteSplits.map((split) => (
-              <tr key={split.bucket}>
-                <td>
+    <div className="tr-block">
+      <p className="micro">Outliers caught per source</p>
+      <p className="mono">
+        <CountUp value={record.totalOutliersCaught} kind="int" /> outliers caught ·{" "}
+        <CountUp value={record.totalSourceFailuresCaught} kind="int" /> source failures caught
+      </p>
+      <p>
+        {lead ? <Proofs examples={[lead]} /> : <ProofLink href={record.hcsAnswersTopicUrl}>topic {record.hcsAnswersTopicId}</ProofLink>}
+      </p>
+      {record.outliersBySource.length === 0 ? (
+        <p className="muted">No outliers or failures recorded yet</p>
+      ) : (
+        <ul className="src-list">
+          {record.outliersBySource.map((entry) => (
+            <li key={entry.source}>
+              <span className="mono">{entry.source}</span>
+              <span className="bar slim">
+                <Bar width={ratioWidth(entry.outliersCaught, entry.samplesSeen)} tone="warn" />
+              </span>
+              <span className="mono">
+                {entry.outliersCaught} / {entry.samplesSeen}
+              </span>
+              <span className="muted mono">{entry.failuresCaught} failures</span>
+              <span className="src-proofs">
+                <Proofs examples={entry.examples} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function VotesBlock({ record }: { record: NetworkTrackRecord }) {
+  const widths = stackWidths(record.signalVoteSplits.map((split) => split.count));
+  return (
+    <div className="tr-block">
+      <p className="micro">Signal vote splits</p>
+      {record.signalVoteSplits.length === 0 ? (
+        <p className="muted">No signal answers yet</p>
+      ) : (
+        <>
+          <div className="bar" role="img" aria-label="Signal vote splits">
+            {record.signalVoteSplits.map((split, index) => (
+              <Bar key={split.bucket} width={widths[index] ?? 0} tone="accent" opacity={segmentOpacity(index)} />
+            ))}
+          </div>
+          <ul className="src-list votes">
+            {record.signalVoteSplits.map((split, index) => (
+              <li key={split.bucket}>
+                <span className="swatch" style={{ opacity: segmentOpacity(index) }} />
+                <span>
                   <span className="mono">{split.bucket}</span> <span className="muted">{split.label}</span>
-                </td>
-                <td className="num">{split.count}</td>
-                <td className="num">{percent(split.share)}</td>
-                <td>
+                </span>
+                <span className="mono">{split.count}</span>
+                <span className="mono">{percent(split.share)}</span>
+                <span className="src-proofs">
                   <Proofs examples={split.examples} />
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }
@@ -178,19 +186,12 @@ export function TrackRecordCard({ trackRecord }: { trackRecord: TrackRecordRespo
         Built strictly from receipts already on Hedera Consensus Service — why agents pay instead of trusting one free feed.
       </p>
       {record ? (
-        <>
-          <Tiles record={record} />
-          <div className="grid12">
-            <div className="col-6">
-              <h3>Outliers caught per source</h3>
-              <SourceTable record={record} />
-            </div>
-            <div className="col-6">
-              <h3>Signal vote splits</h3>
-              <SplitTable record={record} />
-            </div>
-          </div>
-        </>
+        <div className="tr-grid">
+          <AnswersBlock record={record} />
+          <AgreementBlock record={record} />
+          <OutliersBlock record={record} />
+          <VotesBlock record={record} />
+        </div>
       ) : (
         <p className="muted">The track record is unavailable right now.</p>
       )}

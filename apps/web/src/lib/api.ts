@@ -25,6 +25,10 @@ export type ReceiptRow = {
   status: "AGREED" | "DISPUTED";
   createdAt: string;
   payment: { buyerAccountId: string | null; priceAtomic: string | null; hashScanTxUrl: string } | null;
+  sources?: { source: string; value: number; deviationPct: number; outlier: boolean }[];
+  failedSources?: { source: string }[];
+  votes?: { classifier: string; stance: string }[];
+  failedClassifiers?: { source: string }[];
 };
 
 async function getJson<T>(path: string): Promise<T | null> {

@@ -11,7 +11,7 @@ function Kpi({ label, value, tone, note, hero }: { label: string; value: string;
   );
 }
 
-function topUpNote(count: number | null): string {
+export function topUpNote(count: number | null): string {
   if (count === null) return "Seed deposit verified.";
   if (count === 0) return "No top-ups since (verified on Mirror Node).";
   return `${count} top-up${count === 1 ? "" : "s"} since seed.`;

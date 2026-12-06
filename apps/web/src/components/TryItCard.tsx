@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CopyButton } from "./CopyButton";
+import { Sk } from "./Skeleton";
 
 type Accept = { network: string; amount: string; asset: string; payTo: string; feePayer?: string };
 type Probe = { status: number; accepts?: Accept[]; bazaar: boolean; error?: string };
@@ -90,7 +91,14 @@ export function TryItCard({ agentUrl }: { agentUrl: string }) {
           {loading ? "Probing…" : "Probe live 402 quote"}
         </button>
       </div>
-      {probe ? (
+      {loading ? (
+        <pre className="mono wrap" aria-busy="true">
+          <Sk height={13} width="70%" />
+          <Sk height={13} width="90%" />
+          <Sk height={13} width="55%" />
+        </pre>
+      ) : null}
+      {probe && !loading ? (
         <pre className="mono wrap">
           {probe.error
             ? `HTTP ${probe.status || "error"}: ${probe.error}`

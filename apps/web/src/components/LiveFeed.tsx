@@ -1,5 +1,7 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { type ReceiptRow, formatPrice, formatTime, shortAccount } from "../lib/api";
+import { sourceDots } from "../lib/source-dots";
 import { StatusPill } from "./StatusPill";
 
 function value(row: ReceiptRow): string {
@@ -12,6 +14,17 @@ function value(row: ReceiptRow): string {
 function paidCell(row: ReceiptRow, paid: number | null) {
   if (paid === null) return "unpaid";
   return row.payment ? <a href={row.payment.hashScanTxUrl}>{paid.toFixed(6)}</a> : paid.toFixed(6);
+}
+
+function Dots({ row }: { row: ReceiptRow }) {
+  const { dots, label } = sourceDots(row);
+  return (
+    <span className="dots" role="img" aria-label={label}>
+      {dots.map((dot, index) => (
+        <span key={`${dot.title}-${index}`} className={`dot ${dot.kind}`} title={dot.title} />
+      ))}
+    </span>
+  );
 }
 
 export function LiveFeed({
@@ -33,46 +46,57 @@ export function LiveFeed({
       ) : receipts.length === 0 ? (
         <p className="muted">{emptyText}</p>
       ) : (
-        <div className="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Endpoint</th>
-                <th>Pair / asset</th>
-                <th className="num">Value</th>
-                <th>Status</th>
-                <th>Buyer</th>
-                <th className="num">Paid (USDC)</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {receipts.map((row) => {
-                const buyer = row.payment?.buyerAccountId ?? null;
-                const paid = row.payment?.priceAtomic ? Number(row.payment.priceAtomic) / 1_000_000 : null;
-                return (
-                  <tr key={row.receiptId}>
-                    <td>{formatTime(row.createdAt)}</td>
-                    <td className="mono">{row.endpoint}</td>
-                    <td className="mono">{row.pair ?? row.asset}</td>
-                    <td className="num">{value(row)}</td>
-                    <td>
-                      <StatusPill status={row.status} />
-                    </td>
-                    <td className="mono">
-                      {shortAccount(buyer)}
-                      {buyer && builders.has(buyer) ? <span className="tag">builder</span> : null}
-                    </td>
-                    <td className="num">{paidCell(row, paid)}</td>
-                    <td>
-                      <Link href={`/receipts/${row.receiptId}`}>receipt →</Link>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="ticker" role="table" aria-label={title}>
+          <div className="ticker-head micro" role="row">
+            <span role="columnheader">Time</span>
+            <span role="columnheader">Pair / asset</span>
+            <span role="columnheader" className="r">
+              Value
+            </span>
+            <span role="columnheader">Sources</span>
+            <span role="columnheader">Status</span>
+            <span role="columnheader">Buyer</span>
+            <span role="columnheader" className="r">
+              Paid (USDC)
+            </span>
+            <span role="columnheader" />
+          </div>
+          {receipts.map((row, index) => {
+            const buyer = row.payment?.buyerAccountId ?? null;
+            const paid = row.payment?.priceAtomic ? Number(row.payment.priceAtomic) / 1_000_000 : null;
+            return (
+              <div key={row.receiptId} className="ticker-row" role="row" style={{ "--i": Math.min(index, 12) } as CSSProperties}>
+                <span className="t-time mono" role="cell">
+                  {formatTime(row.createdAt)}
+                </span>
+                <span className="t-pair mono" role="cell">
+                  {row.endpoint}
+                  <span className="muted"> {row.pair ?? row.asset}</span>
+                </span>
+                <span className="t-value num" role="cell">
+                  {value(row)}
+                </span>
+                <span className="t-dots" role="cell">
+                  <Dots row={row} />
+                </span>
+                <span className="t-status" role="cell">
+                  <StatusPill status={row.status} />
+                </span>
+                <span className="t-buyer mono" role="cell">
+                  {shortAccount(buyer)}
+                  {buyer && builders.has(buyer) ? <span className="tag">builder</span> : null}
+                </span>
+                <span className="t-paid num" role="cell">
+                  {paidCell(row, paid)}
+                </span>
+                <span className="t-link" role="cell">
+                  <Link href={`/receipts/${row.receiptId}`} className="arrow-link">
+                    receipt <span aria-hidden="true">→</span>
+                  </Link>
+                </span>
+              </div>
+            );
+          })}
         </div>
       )}
     </section>

@@ -1,4 +1,5 @@
-import { KpiStrip } from "../components/KpiStrip";
+import { KpiRail } from "../components/KpiRail";
+import { OverviewHero } from "../components/OverviewHero";
 import { TrackRecordCard } from "../components/TrackRecordCard";
 import { LiveFeed } from "../components/LiveFeed";
 import { TryItCard } from "../components/TryItCard";
@@ -18,15 +19,16 @@ export default async function Overview() {
 
   return (
     <main>
-      <h1>Market data an agent can check, from an agent that pays its own way.</h1>
-      <p className="muted">
-        Vouch asks independent sources, answers only when they agree, signs the answer and anchors it on Hedera. Every
-        number below links to its proof.
-      </p>
       {books ? (
-        <KpiStrip books={books} />
+        <>
+          <OverviewHero books={books} trackRecord={trackRecord} />
+          <KpiRail books={books} />
+        </>
       ) : (
-        <p className="muted">The books are unavailable right now because the agent is unreachable.</p>
+        <>
+          <h1>Market data an agent can check, from an agent that pays its own way.</h1>
+          <p className="muted">The books are unavailable right now because the agent is unreachable.</p>
+        </>
       )}
       {tachi?.configured ? (
         <p>
@@ -35,7 +37,6 @@ export default async function Overview() {
           </Link>
         </p>
       ) : null}
-      <TrackRecordCard trackRecord={trackRecord} />
       <div className="grid12">
         <div className="col-8">
           <LiveFeed receipts={receipts} builders={builders} />
@@ -44,6 +45,7 @@ export default async function Overview() {
           <TryItCard agentUrl={AGENT_URL} />
         </div>
       </div>
+      <TrackRecordCard trackRecord={trackRecord} />
     </main>
   );
 }
