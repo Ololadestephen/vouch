@@ -7,11 +7,11 @@ const USDC_EVM = "0x0000000000000000000000000000000000068cda";
 const SEPOLIA_ETHERSCAN = "https://sepolia.etherscan.io/address";
 const ENDPOINT_KEYS = ["agent-endpoint[a2a]", "agent-endpoint[ucp]", "agent-endpoint[web]"];
 
-function describeEntry(entry: PaymentPreferenceEntry, index: number): string {
+function describeEntry(entry: PaymentPreferenceEntry): string {
   const chain = entry.chainId === "296" ? "Hedera testnet (chain 296)" : `chain ${entry.chainId}`;
-  if (entry.address === null) return `${index + 1}. ${chain} · native HBAR`;
+  if (entry.address === null) return `${chain} · native HBAR`;
   const asset = entry.address.toLowerCase() === USDC_EVM ? "USDC 0.0.429274" : entry.address;
-  return `${index + 1}. ${chain} · ${asset}`;
+  return `${chain} · ${asset}`;
 }
 
 function Pill({ ok, children }: { ok: boolean | null; children: string }) {
@@ -52,8 +52,8 @@ export function IdentityCard({ identity }: { identity: Identity }) {
               <dd>
                 {ens.ensip31Raw ? null : "not set"}
                 <ol className="plain">
-                  {ens.ensip31Decoded.map((entry, index) => (
-                    <li key={`${entry.chainId}-${entry.address}`}>{describeEntry(entry, index)}</li>
+                  {ens.ensip31Decoded.map((entry) => (
+                    <li key={`${entry.chainId}-${entry.address}`}>{describeEntry(entry)}</li>
                   ))}
                 </ol>
               </dd>
