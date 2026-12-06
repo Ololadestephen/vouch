@@ -12,8 +12,10 @@ export function createHederaClient(accountId: string, privateKey: string, networ
   return client.setOperator(accountId, PrivateKey.fromStringECDSA(privateKey));
 }
 
+const MIRROR_TIMEOUT_MS = 10_000;
+
 async function mirrorGet<T>(mirrorUrl: string, path: string): Promise<T | undefined> {
-  const response = await fetch(`${mirrorUrl}${path}`);
+  const response = await fetch(`${mirrorUrl}${path}`, { signal: AbortSignal.timeout(MIRROR_TIMEOUT_MS) });
   if (response.status === 404) return undefined;
   if (!response.ok) {
     throw new Error(`Mirror node ${path} failed with HTTP ${response.status}`);

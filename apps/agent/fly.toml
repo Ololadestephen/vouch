@@ -8,6 +8,11 @@ primary_region = "iad"
   PORT = "4021"
   SQLITE_PATH = "/data/vouch.sqlite"
 
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
+
 [[mounts]]
   source = "vouch_data"
   destination = "/data"

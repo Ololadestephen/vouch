@@ -24,7 +24,8 @@
     "desloppify": "desloppify --lang typescript scan --path . --no-badge",
     "keygen:mainnet": "tsx src/scripts/keygen-mainnet.ts",
     "bootstrap:mainnet": "tsx src/scripts/bootstrap-mainnet.ts",
-    "test:mainnet": "tsx src/scripts/test-mainnet.ts"
+    "test:mainnet": "tsx src/scripts/test-mainnet.ts",
+    "test:idempotency": "tsx src/scripts/test-idempotency.ts"
   },
   "dependencies": {
     "@hashgraph/hedera-agent-kit": "4.2.0",

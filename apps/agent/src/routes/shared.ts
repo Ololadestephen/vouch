@@ -7,7 +7,9 @@ import type { QuorumService } from "../quorum/service.js";
 import type { createReceiptView } from "../receipt-view.js";
 import { type ReceiptService, SIGNAL_ENDPOINT } from "../receipts/service.js";
 import type { SignalService } from "../signal/service.js";
+import { createIdempotencyMiddleware } from "./idempotency.js";
 import { detectRequestedHederaNetwork } from "../chains/hedera/x402.js";
+import type { IdempotencyStore } from "../storage/idempotency-db.js";
 import type { TachiRouteDeps } from "../chains/tachi/middleware.js";
 import { type HederaRail, NETWORK_HEADER } from "../wiring/rail.js";
 import type { StoredReceipt } from "../storage/receipts-db.js";
@@ -27,6 +29,7 @@ export type AnswerRouteDeps = {
   tachi?: TachiRouteDeps;
   testnet: HederaRail;
   mainnet?: HederaRail;
+  idempotency: IdempotencyStore;
 };
 
 export function railFor(deps: AnswerRouteDeps, c: Context): HederaRail {
@@ -44,6 +47,7 @@ export function registerPaidEndpoint(
   alternate?: AlternatePayment,
 ): void {
   const { x402Middleware } = deps;
+  const idempotencyMiddleware = createIdempotencyMiddleware(deps.idempotency);
   const settlementReader = new x402HTTPClient(new x402Client());
 
   const capturePayment: MiddlewareHandler = async (c, next) => {
@@ -79,6 +83,7 @@ export function registerPaidEndpoint(
   };
 
   app.use(path, validate);
+  app.use(path, idempotencyMiddleware);
   app.use(path, capturePayment);
   app.use(path, (c, next) => (alternate?.when(c) ? alternate.middleware(c, next) : x402Middleware(c, next)));
 }

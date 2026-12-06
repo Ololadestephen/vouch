@@ -6,6 +6,7 @@ import { createQuorumService } from "./quorum/service.js";
 import { type SourceFetcher, createPriceSourceFetcher, fetchPriceSources } from "./quorum/sources.js";
 import { createReceiptService } from "./receipts/service.js";
 import { createEcdsaSigner } from "./signing/signer.js";
+import { IdempotencyStore } from "./storage/idempotency-db.js";
 import { ReceiptsStore } from "./storage/receipts-db.js";
 import { openSqlite } from "./storage/sqlite.js";
 import { type HederaBooks, createHederaBooks } from "./wiring/hedera-books.js";
@@ -69,6 +70,7 @@ export function createAgentRuntime(config: AgentConfig, fetchSources?: SourceFet
       books,
       tachi,
       mainnet,
+      idempotency: new IdempotencyStore(db),
     }),
     books,
     tachiStore: tachi.store,

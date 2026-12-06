@@ -8,6 +8,8 @@ import type { QuorumService } from "./quorum/service.js";
 import { type EnsResolver, createIdentityService } from "./identity/service.js";
 import { type QuorumStatus, SUPPORTED_PAIRS } from "./quorum/types.js";
 import { createReceiptView } from "./receipt-view.js";
+import { IdempotencyStore } from "./storage/idempotency-db.js";
+import { IDEMPOTENCY_REPLAYED_HEADER } from "./routes/idempotency.js";
 import { type HederaRail, NETWORK_HEADER } from "./wiring/rail.js";
 import type { HcsMessageFetcher, ReceiptService } from "./receipts/service.js";
 import { PRICE_ATOMIC_HEADER, RECEIPT_ID_HEADER, type TachiRouteDeps, registerAnswerRoutes } from "./routes/index.js";
@@ -30,6 +32,7 @@ export type AgentAppOptions = {
   resolveEns?: EnsResolver;
   tachi?: TachiRouteDeps;
   mainnet?: HederaRail;
+  idempotency?: IdempotencyStore;
 };
 
 function parseLimit(raw: string | null): number {
@@ -39,6 +42,7 @@ function parseLimit(raw: string | null): number {
 
 export function createAgentApp(options: AgentAppOptions): Hono {
   const { config, x402Middleware, quorum, quoteQuorum, signal, receipts, books, tachi, mainnet } = options;
+  const idempotency = options.idempotency ?? new IdempotencyStore(":memory:");
   const fetchHcsMessage: HcsMessageFetcher =
     options.fetchHcsMessage ?? ((topicId, sequence) => fetchTopicMessage(config.mirrorUrl, topicId, sequence));
   const view = createReceiptView(config);
@@ -73,7 +77,7 @@ export function createAgentApp(options: AgentAppOptions): Hono {
     "*",
     cors({
       origin: "*",
-      exposeHeaders: ["PAYMENT-REQUIRED", "PAYMENT-RESPONSE", "X-Tachi-Payment-Required", RECEIPT_ID_HEADER, PRICE_ATOMIC_HEADER, NETWORK_HEADER],
+      exposeHeaders: ["PAYMENT-REQUIRED", "PAYMENT-RESPONSE", "X-Tachi-Payment-Required", RECEIPT_ID_HEADER, PRICE_ATOMIC_HEADER, NETWORK_HEADER, IDEMPOTENCY_REPLAYED_HEADER],
     }),
   );
 
@@ -110,7 +114,7 @@ export function createAgentApp(options: AgentAppOptions): Hono {
   app.get("/v1/identity", async (c) => c.json(await identity.get()));
   app.get("/.well-known/erc8004.json", (c) => c.json(buildErc8004Registration(config)));
 
-  registerAnswerRoutes(app, { config, x402Middleware, quorum, quoteQuorum, signal, receipts, books, view, tachi, testnet, mainnet });
+  registerAnswerRoutes(app, { config, x402Middleware, quorum, quoteQuorum, signal, receipts, books, view, tachi, testnet, mainnet, idempotency });
 
   app.get("/v1/books", async (c) => {
     const rail = railByQuery(c);
