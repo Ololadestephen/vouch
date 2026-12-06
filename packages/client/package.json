@@ -1,7 +1,8 @@
 {
   "name": "@ololadestephen/vouch-client",
   "description": "Buyer SDK and MCP server for Vouch: verified, HCS-anchored market data over x402 on Hedera",
-  "version": "0.1.1",
+  "version": "0.1.2",
+  "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -38,7 +39,8 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "publishConfig": {
     "access": "public"

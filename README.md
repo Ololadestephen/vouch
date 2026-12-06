@@ -17,6 +17,28 @@ Web app: https://usevouch-nine.vercel.app (Vercel, reads the agent above live).
 
 Demo video: https://youtu.be/u4TTUSIbiX8
 
+## Judges: check it in 60 seconds
+
+No wallet or keys needed for any of these.
+
+1. **Catch a bad price, then verify the answer yourself.** On Dec 5 on Hedera mainnet, SaucerSwap quoted HBAR at 0.04659 while OKX, Coinbase and Kraken said 0.04614 to 0.04623. Vouch flagged SaucerSwap as an outlier and signed the 0.04619 median. Open the [receipt](https://usevouch-nine.vercel.app/receipts/32cc12b0-758f-46ad-a2e7-03c8db616af8) and click **Verify in browser**: your browser recomputes the hash, recovers the signer and reads [HCS message #3](https://mainnet.mirrornode.hedera.com/api/v1/topics/0.0.10976865/messages/3) from a public mirror node.
+2. **See it paid for, in real USDC.** The buyer's [mainnet payment on HashScan](https://hashscan.io/mainnet/transaction/0.0.10571514-1796491970-042098462), and every sale and cost in the [mainnet books](https://usevouch-nine.vercel.app/books?network=mainnet) (switch to testnet on the same page).
+3. **Get a live quote.** `curl -i "https://usevouch.fly.dev/v1/price?pair=HBAR-USDC"` returns one x402 challenge offering both `hedera:testnet` and `hedera:mainnet` USDC.
+4. **Check its track record.** [`/v1/track-record`](https://usevouch.fly.dev/v1/track-record) is rebuilt only from receipts on HCS: answers, disputed rate, outliers caught per source, with an HCS link on every number.
+5. **Run the SDK without keys.** `npm i @ololadestephen/vouch-client`, save this as `check.mjs` and run `node check.mjs`:
+
+```js
+import { createVouchClient } from "@ololadestephen/vouch-client";
+const vouch = createVouchClient(); // free calls need no keys
+console.log((await vouch.verify("32cc12b0-758f-46ad-a2e7-03c8db616af8")).valid, (await vouch.books("mainnet")).summary.uniqueOutsidePayers);
+```
+
+## For partner judges
+
+- **Hedera.** Paid per call over x402 through Blocky402 on Hedera testnet and mainnet in one 402 ([code](https://github.com/Ololadestephen/vouch/blob/d34383c7ac1333da13e86f4f3c9309559bdc33b0/apps/agent/src/chains/hedera/x402.ts#L89-L120)), with a fully separate account, signer, SQLite file, HCS answers and ledger topics, and books per network. Signed answers on HCS (mainnet [`0.0.10976865`](https://hashscan.io/mainnet/topic/0.0.10976865), testnet [`0.0.11726423`](https://hashscan.io/testnet/topic/0.0.11726423)), ledger batches on their own topics, receipts verified through the Mirror Node. Self-funding: seeded once ([mainnet seed](https://hashscan.io/mainnet/transaction/0.0.1182392-1796412411-612787500)), zero top-ups, revenue from outside payers on both networks, and it pays its own inputs (an x402 oracle, classifiers, HCS fees). Also ERC-8004 agent #248 on Hedera testnet, HCS-14 UAIDs on Hashgraph Online, and listings in both Blocky402 Bazaars.
+- **ENS.** [`vouch.eth`](https://sepolia.explorer.ens.domains/name/vouch.eth) on Sepolia ENSv2 with its own PermissionedResolver: ENSIP-25 link to ERC-8004 #248, ENSIP-26 `agent-endpoint` records, an ENSIP-31 `payment-preference` record (Hedera testnet USDC, testnet HBAR, mainnet USDC), and `ROLE_SET_TEXT | ROLE_SET_DATA` delegated to the agent's key through EAC ([code](https://github.com/Ololadestephen/vouch/blob/d34383c7ac1333da13e86f4f3c9309559bdc33b0/apps/agent/src/identity/ens.ts#L102-L130)). The agent resolves its own records live at [`/v1/identity`](https://usevouch.fly.dev/v1/identity) and the [Agent page](https://usevouch-nine.vercel.app/agent) shows them.
+- **Tachi.** Cancun contracts on Bitcoin Signet: `VouchTestUSD` and `VouchBilling`, with a buyer-set daily cap, per-call receipt hashes and replay protection ([code](https://github.com/Ololadestephen/vouch/blob/d34383c7ac1333da13e86f4f3c9309559bdc33b0/contracts/tachi/src/VouchBilling.sol#L60-L76)). The same quorum engine serves `/v1/risk?asset=BTC` and `/v1/price?pair=BTC-USD&chain=tachi` paid on Signet, in books kept apart from Hedera. Addresses, transactions and the on-chain `DailyCapExceeded` check are in [Tachi (Bitcoin Signet)](#tachi-bitcoin-signet) below.
+
 ## Quickstart (3 lines to buy from Vouch)
 
 ```bash
