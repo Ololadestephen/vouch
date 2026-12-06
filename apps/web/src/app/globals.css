@@ -1563,3 +1563,55 @@ main,
       "time dots link";
   }
 }
+
+.disclosure {
+  padding: 0;
+}
+
+.disclosure summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+  transition: color var(--ease), background-color var(--ease);
+}
+
+.disclosure summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure summary::before {
+  display: inline-block;
+  content: "▸";
+  transition: transform var(--ease);
+}
+
+.disclosure[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.disclosure summary:hover {
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--text);
+}
+
+.disclosure[open] summary {
+  border-bottom: 1px solid var(--line);
+}
+
+.disclosure-body {
+  padding: 8px 24px 24px;
+}
+
+@media (max-width: 640px) {
+  .disclosure summary {
+    padding: 12px 16px;
+  }
+
+  .disclosure-body {
+    padding: 8px 16px 16px;
+  }
+}

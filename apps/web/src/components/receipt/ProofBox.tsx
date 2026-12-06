@@ -1,5 +1,6 @@
-import { hashScanFor, shortAccount } from "../../lib/api";
+import { formatTime, hashScanFor, shortAccount } from "../../lib/api";
 import type { ReceiptDetail } from "../../lib/receipt-types";
+import { Disclosure } from "../Disclosure";
 import { HashChip } from "../HashChip";
 
 export function ProofBox({ receipt }: { receipt: ReceiptDetail }) {
@@ -7,8 +8,7 @@ export function ProofBox({ receipt }: { receipt: ReceiptDetail }) {
   const hashScan = hashScanFor(receipt.chain);
   const paid = payment?.priceAtomic ? Number(payment.priceAtomic) / 1_000_000 : null;
   return (
-    <section className="card">
-      <h2>Proof details</h2>
+    <Disclosure title="Raw proof">
       <dl className="proof mono">
         <dt>Payload hash</dt>
         <dd>
@@ -51,6 +51,30 @@ export function ProofBox({ receipt }: { receipt: ReceiptDetail }) {
           )}
         </dd>
       </dl>
-    </section>
+      {receipt.sources && receipt.sources.length > 0 ? (
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Source</th>
+                <th>Fetched at</th>
+                <th>Source hash</th>
+              </tr>
+            </thead>
+            <tbody>
+              {receipt.sources.map((row) => (
+                <tr key={row.source}>
+                  <td className="mono">{row.source}</td>
+                  <td>{formatTime(row.fetchedAt)}</td>
+                  <td>
+                    <HashChip value={row.sourceHash} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+    </Disclosure>
   );
 }

@@ -1,6 +1,4 @@
-import { formatTime } from "../../lib/api";
 import type { FailedRow, SourceRow } from "../../lib/receipt-types";
-import { HashChip } from "../HashChip";
 
 export function PriceSources({ sources, failed }: { sources?: SourceRow[]; failed?: FailedRow[] }) {
   return (
@@ -14,8 +12,6 @@ export function PriceSources({ sources, failed }: { sources?: SourceRow[]; faile
               <th className="num">Value</th>
               <th className="num">Deviation from median</th>
               <th>Quorum</th>
-              <th>Fetched at</th>
-              <th>Source hash</th>
             </tr>
           </thead>
           <tbody>
@@ -25,10 +21,6 @@ export function PriceSources({ sources, failed }: { sources?: SourceRow[]; faile
                 <td className="num">{row.value}</td>
                 <td className="num">{(row.deviationPct * 100).toFixed(3)}%</td>
                 <td>{row.outlier ? <span className="status disputed">OUTLIER</span> : <span className="badge">IN QUORUM</span>}</td>
-                <td>{formatTime(row.fetchedAt)}</td>
-                <td>
-                  <HashChip value={row.sourceHash} />
-                </td>
               </tr>
             ))}
           </tbody>

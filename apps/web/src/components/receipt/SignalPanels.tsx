@@ -1,5 +1,6 @@
 import { formatTime, formatUsd } from "../../lib/api";
 import type { FeedRow, HeadlineRow, ReceiptDetail } from "../../lib/receipt-types";
+import { Disclosure } from "../Disclosure";
 import { HashChip } from "../HashChip";
 
 export function VotesTable({ receipt }: { receipt: ReceiptDetail }) {
@@ -46,8 +47,7 @@ export function VotesTable({ receipt }: { receipt: ReceiptDetail }) {
 
 export function Headlines({ headlines, feeds }: { headlines?: HeadlineRow[]; feeds?: FeedRow[] }) {
   return (
-    <section className="card">
-      <h2>Hashed headlines</h2>
+    <Disclosure title={`Headlines (${headlines?.length ?? 0})`}>
       <div className="scroll">
         <table>
           <thead>
@@ -82,6 +82,6 @@ export function Headlines({ headlines, feeds }: { headlines?: HeadlineRow[]; fee
           </span>
         ))}
       </p>
-    </section>
+    </Disclosure>
   );
 }
