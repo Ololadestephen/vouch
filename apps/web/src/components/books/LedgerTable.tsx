@@ -13,7 +13,7 @@ export function LedgerTable({ entries }: { entries: LedgerEntry[] }) {
       {entries.length === 0 ? (
         <p className="muted">No ledger events yet</p>
       ) : (
-        <div className="scroll">
+        <div className="scroll tall">
           <table>
             <thead>
               <tr>
@@ -36,7 +36,7 @@ export function LedgerTable({ entries }: { entries: LedgerEntry[] }) {
                     {shortAccount(entry.counterparty)}
                     {entry.isBuilder ? <span className="tag">builder</span> : null}
                   </td>
-                  <td className={`num ${entry.type === "revenue" ? "good" : "bad"}`}>{signed(entry)}</td>
+                  <td className="num">{signed(entry)}</td>
                   <td className="wrap-text">{entry.memo}</td>
                   <td className="mono">
                     {entry.hashScanTxUrl ? <a href={entry.hashScanTxUrl}>tx</a> : null}

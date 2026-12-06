@@ -15,7 +15,7 @@ export function MarginTable({ rows }: { rows: MarginRow[] }) {
       {rows.length === 0 ? (
         <p className="muted">No sales yet</p>
       ) : (
-        <div className="scroll">
+        <div className="scroll tall">
           <table>
             <thead>
               <tr>

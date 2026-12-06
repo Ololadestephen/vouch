@@ -2,9 +2,14 @@ import Link from "next/link";
 import type { Books } from "../lib/api";
 import { formatDate, formatUsd } from "../lib/format";
 import { CountUp } from "./CountUp";
-import { topUpNote } from "./KpiStrip";
 
-function Cell({ label, note, children }: { label: string; note?: string; children: React.ReactNode }) {
+function topUpNote(count: number | null): string {
+  if (count === null) return "Seed deposit verified.";
+  if (count === 0) return "No top-ups since (verified on Mirror Node).";
+  return `${count} top-up${count === 1 ? "" : "s"} since seed.`;
+}
+
+export function Cell({ label, note, children }: { label: string; note?: string; children: React.ReactNode }) {
   return (
     <Link href="/books" className="rail-cell">
       <span className="micro">{label}</span>
