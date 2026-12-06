@@ -19,6 +19,8 @@ export function formatTime(iso: string): string {
   return `${month} ${date.getUTCDate()}, ${time} UTC`;
 }
 
+export const formatClock = (iso: string): string => `${iso.slice(11, 16)} UTC`;
+
 export function formatDate(iso: string): string {
   const date = new Date(iso);
   return `${date.toLocaleString("en-US", { month: "short", timeZone: "UTC" })} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { type ReceiptRow, formatPrice, formatTime, shortAccount } from "../lib/api";
+import { type ReceiptRow, formatClock, formatPrice, formatTime, shortAccount } from "../lib/api";
 import { sourceDots } from "../lib/source-dots";
 import { StatusPill } from "./StatusPill";
 
@@ -27,16 +27,54 @@ function Dots({ row }: { row: ReceiptRow }) {
   );
 }
 
+const COMPACT_ROWS = 6;
+
+function CompactRows({ receipts, allHref }: { receipts: ReceiptRow[]; allHref: string }) {
+  return (
+    <div className="ticker compact">
+      {receipts.slice(0, COMPACT_ROWS).map((row, index) => (
+        <Link
+          key={row.receiptId}
+          href={`/receipts/${row.receiptId}`}
+          className="ticker-row"
+          style={{ "--i": index } as CSSProperties}
+        >
+          <span className="t-time mono">{formatClock(row.createdAt)}</span>
+          <span className="t-pair mono">
+            {row.pair ?? row.asset}
+            <span className="muted"> {row.endpoint === "/v1/signal" ? "signal" : "price"}</span>
+          </span>
+          <span className="t-value num">{value(row)}</span>
+          <span className="t-dots">
+            <Dots row={row} />
+          </span>
+          <span className="t-status">
+            <StatusPill status={row.status} />
+          </span>
+          <span className="t-link" aria-hidden="true">
+            →
+          </span>
+        </Link>
+      ))}
+      <p className="all-link">
+        <Link href={allHref}>All receipts →</Link>
+      </p>
+    </div>
+  );
+}
+
 export function LiveFeed({
   receipts,
   builders,
   title = "Live answers",
   emptyText = "No paid calls yet",
+  allHref,
 }: {
   receipts: ReceiptRow[] | null;
   builders: Set<string>;
   title?: string;
   emptyText?: string;
+  allHref?: string;
 }) {
   return (
     <section className="card">
@@ -45,6 +83,8 @@ export function LiveFeed({
         <p className="muted">The agent is unreachable right now, so the feed is unavailable.</p>
       ) : receipts.length === 0 ? (
         <p className="muted">{emptyText}</p>
+      ) : allHref ? (
+        <CompactRows receipts={receipts} allHref={allHref} />
       ) : (
         <div className="ticker" role="table" aria-label={title}>
           <div className="ticker-head micro" role="row">

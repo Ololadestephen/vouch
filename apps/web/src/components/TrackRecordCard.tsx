@@ -1,33 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { ratioWidth, scaleToMax, segmentOpacity, stackWidths } from "../lib/bars";
 import type { HederaNetworkParam } from "../lib/api";
+import { ratioWidth, scaleToMax, segmentOpacity, stackWidths } from "../lib/bars";
 import { formatDate } from "../lib/format";
-import type { NetworkTrackRecord, TrackRecordExample, TrackRecordResponse } from "../lib/track-record-types";
+import type { NetworkTrackRecord, TrackRecordResponse } from "../lib/track-record-types";
 import { CountUp } from "./CountUp";
 import { ProofLink } from "./ProofLink";
+
+function Linked({ href, children }: { href: string | undefined; children: React.ReactNode }) {
+  return href ? <a href={href}>{children}</a> : <>{children}</>;
+}
 
 const percent = (value: number | null): React.ReactNode =>
   value === null ? "n/a" : <CountUp value={value} kind="pct1" />;
 
-function Proofs({ examples }: { examples: TrackRecordExample[] }) {
-  if (examples.length === 0) return <span className="muted">none yet</span>;
-  return (
-    <span className="proofs">
-      {examples.map((example) => (
-        <span key={example.receiptId} className="proof-pair">
-          <ProofLink internal href={`/receipts/${example.receiptId}`}>
-            receipt
-          </ProofLink>{" "}
-          <ProofLink href={example.hcsMirrorMessageUrl}>HCS #{example.hcsSequenceNumber}</ProofLink>
-        </span>
-      ))}
-    </span>
-  );
-}
-
-function Bar({ width, tone, opacity }: { width: number; tone: "up" | "warn" | "accent" | "line"; opacity?: number }) {
+function Bar({ width, tone, opacity }: { width: number; tone: "up" | "warn" | "accent"; opacity?: number }) {
   return <span className={`bar-fill ${tone}`} style={{ "--w": `${width}%`, opacity } as React.CSSProperties} />;
 }
 
@@ -39,26 +27,9 @@ function AnswersBlock({ record }: { record: NetworkTrackRecord }) {
       <p className="tr-big mono">
         <CountUp value={record.totalAnswers} kind="int" />
       </p>
-      <p className="muted">
-        {record.priceAnswers} price · {record.signalAnswers} signal
-      </p>
+      <p className="muted">{uptime && record.firstAnswerAt ? `since ${formatDate(record.firstAnswerAt)} · ${uptime.elapsedHours} h` : "no anchored answers yet"}</p>
       <p>
-        <ProofLink href={record.hcsAnswersTopicUrl}>topic {record.hcsAnswersTopicId}</ProofLink>{" "}
-        <span className="muted mono">{uptime?.hcsSequenceRange ?? "no messages yet"}</span>
-      </p>
-      <p className="micro">Uptime since launch</p>
-      <p className="mono">{uptime ? `${uptime.elapsedHours} h` : "n/a"}</p>
-      {uptime ? <p className="muted">{uptime.activeHours} active UTC hours</p> : null}
-      <p>
-        {record.firstAnswerHcsUrl && record.lastAnswerHcsUrl ? (
-          <>
-            <ProofLink href={record.firstAnswerHcsUrl}>first #{record.firstHcsSequence}</ProofLink>{" "}
-            <ProofLink href={record.lastAnswerHcsUrl}>latest #{record.lastHcsSequence}</ProofLink>
-            {record.firstAnswerAt ? <span className="muted"> since {formatDate(record.firstAnswerAt)}</span> : null}
-          </>
-        ) : (
-          <span className="muted">no anchored answers yet</span>
-        )}
+        <ProofLink href={record.hcsAnswersTopicUrl}>HCS topic</ProofLink>
       </p>
     </div>
   );
@@ -73,36 +44,36 @@ function AgreementBlock({ record }: { record: NetworkTrackRecord }) {
         <Bar width={agreedWidth} tone="up" />
         <Bar width={record.totalAnswers === 0 ? 0 : 100 - agreedWidth} tone="warn" />
       </div>
-      <div className="legend-row">
-        <span className="status agreed">AGREED</span>
-        <span className="mono">
-          {record.agreedCount} · {percent(record.agreedRate)}
+      <div className="legend-row mono">
+        <span className="status agreed" />
+        <span>
+          <Linked href={record.agreedExamples[0]?.hcsMirrorMessageUrl}>
+            <CountUp value={record.agreedCount} kind="int" />
+          </Linked>{" "}
+          agreed · {percent(record.agreedRate)}
         </span>
-        <Proofs examples={record.agreedExamples.slice(0, 1)} />
       </div>
-      <div className="legend-row">
-        <span className="status disputed">DISPUTED</span>
-        <span className="mono">
-          {record.disputedCount} · {percent(record.disputedRate)}
+      <div className="legend-row mono">
+        <span className="status disputed" />
+        <span>
+          <Linked href={record.disputedExamples[0]?.hcsMirrorMessageUrl}>
+            <CountUp value={record.disputedCount} kind="int" />
+          </Linked>{" "}
+          disputed · {percent(record.disputedRate)}
         </span>
-        <Proofs examples={record.disputedExamples.slice(0, 1)} />
       </div>
     </div>
   );
 }
 
 function OutliersBlock({ record }: { record: NetworkTrackRecord }) {
-  const lead = record.outliersBySource.find((entry) => entry.examples.length > 0)?.examples[0];
-  const barWidths = scaleToMax(record.outliersBySource.map((entry) => entry.samplesSeen === 0 ? 0 : entry.outliersCaught / entry.samplesSeen));
+  const barWidths = scaleToMax(record.outliersBySource.map((entry) => (entry.samplesSeen === 0 ? 0 : entry.outliersCaught / entry.samplesSeen)));
   return (
     <div className="tr-block">
       <p className="micro">Outliers caught per source</p>
       <p className="mono">
-        <CountUp value={record.totalOutliersCaught} kind="int" /> outliers caught ·{" "}
-        <CountUp value={record.totalSourceFailuresCaught} kind="int" /> source failures caught
-      </p>
-      <p>
-        {lead ? <Proofs examples={[lead]} /> : <ProofLink href={record.hcsAnswersTopicUrl}>topic {record.hcsAnswersTopicId}</ProofLink>}
+        <CountUp value={record.totalOutliersCaught} kind="int" /> outliers ·{" "}
+        <CountUp value={record.totalSourceFailuresCaught} kind="int" /> source failures
       </p>
       {record.outliersBySource.length === 0 ? (
         <p className="muted">No outliers or failures recorded yet</p>
@@ -115,11 +86,7 @@ function OutliersBlock({ record }: { record: NetworkTrackRecord }) {
                 <Bar width={barWidths[index] ?? 0} tone="warn" />
               </span>
               <span className="mono">
-                {entry.outliersCaught} / {entry.samplesSeen}
-              </span>
-              <span className="muted mono">{entry.failuresCaught} failures</span>
-              <span className="src-proofs">
-                <Proofs examples={entry.examples} />
+                <Linked href={entry.examples[0]?.hcsMirrorMessageUrl}>{entry.outliersCaught}</Linked> / {entry.samplesSeen}
               </span>
             </li>
           ))}
@@ -147,13 +114,9 @@ function VotesBlock({ record }: { record: NetworkTrackRecord }) {
             {record.signalVoteSplits.map((split, index) => (
               <li key={split.bucket}>
                 <span className="swatch" style={{ opacity: segmentOpacity(index) }} />
-                <span>
-                  <span className="mono">{split.bucket}</span> <span className="muted">{split.label}</span>
-                </span>
-                <span className="mono">{split.count}</span>
-                <span className="mono">{percent(split.share)}</span>
-                <span className="src-proofs">
-                  <Proofs examples={split.examples} />
+                <span className="mono">{split.bucket}</span>
+                <span className="mono">
+                  <Linked href={split.examples[0]?.hcsMirrorMessageUrl}>{percent(split.share)}</Linked>
                 </span>
               </li>
             ))}
@@ -184,9 +147,6 @@ export function TrackRecordCard({ trackRecord, initialNetwork }: { trackRecord: 
           </nav>
         ) : null}
       </div>
-      <p className="muted">
-        Built strictly from receipts already on Hedera Consensus Service — why agents pay instead of trusting one free feed.
-      </p>
       {record ? (
         <div className="tr-grid">
           <AnswersBlock record={record} />

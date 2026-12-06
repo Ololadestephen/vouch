@@ -62,4 +62,4 @@ export const getTrackRecord = () => getJson<TrackRecordResponse>("/v1/track-reco
 export const getTachiBooks = () => getJson<TachiBooks>("/v1/tachi/books");
 export const getIdentity = () => getJson<Identity>("/v1/identity");
 
-export { formatDate, formatPrice, formatTime, formatUsd, shortAccount, shortHash } from "./format";
+export { formatClock, formatDate, formatPrice, formatTime, formatUsd, shortAccount, shortHash } from "./format";

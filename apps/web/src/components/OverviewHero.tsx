@@ -23,14 +23,9 @@ export function OverviewHero({ books, trackRecord, network }: { books: Books; tr
           <span className={`hero-number${net >= 0 ? " up" : ""}`}>
             <CountUp value={net} kind="usd" />
           </span>
-          <span className="muted">Builder wallets excluded</span>
         </Link>
         <div>
           <h1>Market data an agent can check, from an agent that pays its own way.</h1>
-          <p className="muted">
-            Vouch asks independent sources, answers only when they agree, signs the answer and anchors it on Hedera. Every
-            number below links to its proof.
-          </p>
         </div>
       </div>
       <Sparkline series={books.cumulativeSeries} />

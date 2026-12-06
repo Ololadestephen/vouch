@@ -248,11 +248,6 @@ a.chip:hover {
   border-color: var(--accent);
 }
 
-.proofs {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-}
 
 .btn,
 .copy,
@@ -838,9 +833,6 @@ ol.plain li {
   color: var(--text);
 }
 
-.proof-pair {
-  margin-right: 8px;
-}
 
 .live-dot {
   position: relative;
@@ -1251,7 +1243,7 @@ ol.plain li {
 
 .src-list li {
   display: grid;
-  grid-template-columns: 96px minmax(40px, 1fr) auto auto;
+  grid-template-columns: 96px minmax(40px, 1fr) auto;
   align-items: center;
   gap: 4px 12px;
   padding: 8px 0;
@@ -1259,12 +1251,9 @@ ol.plain li {
 }
 
 .src-list.votes li {
-  grid-template-columns: 12px minmax(0, 1fr) auto auto;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
 }
 
-.src-proofs {
-  grid-column: 1 / -1;
-}
 
 .swatch {
   width: 12px;
@@ -1546,4 +1535,31 @@ main,
   align-items: center;
   justify-content: space-between;
   gap: 12px 16px;
+}
+
+.ticker.compact .ticker-row {
+  grid-template-columns: 76px minmax(0, 1.6fr) auto 88px 96px 16px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.ticker.compact .ticker-row:hover {
+  color: var(--text);
+}
+
+.ticker.compact .ticker-row:hover .t-link {
+  color: var(--accent);
+}
+
+.all-link {
+  margin: 12px 0 0;
+}
+
+@media (max-width: 640px) {
+  .ticker.compact .ticker-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "pair value status"
+      "time dots link";
+  }
 }

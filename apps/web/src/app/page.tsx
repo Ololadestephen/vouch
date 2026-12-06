@@ -4,17 +4,15 @@ import { TrackRecordCard } from "../components/TrackRecordCard";
 import { NetworkSwitch } from "../components/NetworkSwitch";
 import { LiveFeed } from "../components/LiveFeed";
 import { TryItCard } from "../components/TryItCard";
-import Link from "next/link";
-import { AGENT_URL, type HederaNetworkParam, getBooks, getReceipts, getTachiBooks, getTrackRecord } from "../lib/api";
+import { AGENT_URL, type HederaNetworkParam, getBooks, getReceipts, getTrackRecord } from "../lib/api";
 
 export const dynamic = "force-dynamic";
 
 export default async function Overview({ searchParams }: { searchParams: Promise<{ network?: string }> }) {
   const network: HederaNetworkParam = (await searchParams).network === "mainnet" ? "mainnet" : "testnet";
-  const [books, receipts, tachi, trackRecord] = await Promise.all([
+  const [books, receipts, trackRecord] = await Promise.all([
     getBooks(network),
     getReceipts({ limit: 15, network }),
-    getTachiBooks(),
     getTrackRecord(),
   ]);
   const builders = new Set(books?.entries.filter((entry) => entry.isBuilder).map((entry) => entry.counterparty));
@@ -39,16 +37,9 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           </p>
         </section>
       )}
-      {tachi?.configured ? (
-        <p>
-          <Link href="/books#tachi" className="chip">
-            Also sold on Bitcoin via Tachi →
-          </Link>
-        </p>
-      ) : null}
       <div className="grid12">
         <div className="col-8">
-          <LiveFeed receipts={receipts} builders={builders} />
+          <LiveFeed receipts={receipts} builders={builders} allHref={network === "mainnet" ? "/receipts?network=mainnet" : "/receipts"} />
         </div>
         <div className="col-4">
           <TryItCard agentUrl={AGENT_URL} />

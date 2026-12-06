@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { booksPath, getTrackRecord, formatDate, formatPrice, formatTime, formatUsd, getBooks, getReceipts, shortAccount, shortHash } from "./api.js";
+import { booksPath, formatClock, getTrackRecord, formatDate, formatPrice, formatTime, formatUsd, getBooks, getReceipts, shortAccount, shortHash } from "./api.js";
 
 const original = globalThis.fetch;
 afterEach(() => {
@@ -77,5 +77,11 @@ describe("booksPath", () => {
   it("links each network to its own books", () => {
     expect(booksPath("testnet")).toBe("/books");
     expect(booksPath("mainnet")).toBe("/books?network=mainnet");
+  });
+});
+
+describe("formatClock", () => {
+  it("shows the UTC time of day", () => {
+    expect(formatClock("2026-12-06T09:26:14.000Z")).toBe("09:26 UTC");
   });
 });
