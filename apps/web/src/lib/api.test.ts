@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { getTrackRecord, formatDate, formatPrice, formatTime, formatUsd, getBooks, getReceipts, shortAccount, shortHash } from "./api.js";
+import { booksPath, getTrackRecord, formatDate, formatPrice, formatTime, formatUsd, getBooks, getReceipts, shortAccount, shortHash } from "./api.js";
 
 const original = globalThis.fetch;
 afterEach(() => {
@@ -70,5 +70,12 @@ describe("getTrackRecord", () => {
     expect(urls[0]).toMatch(/\/v1\/track-record$/);
     globalThis.fetch = (async () => new Response("{}", { status: 500 })) as typeof fetch;
     expect(await getTrackRecord()).toBeNull();
+  });
+});
+
+describe("booksPath", () => {
+  it("links each network to its own books", () => {
+    expect(booksPath("testnet")).toBe("/books");
+    expect(booksPath("mainnet")).toBe("/books?network=mainnet");
   });
 });

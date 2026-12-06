@@ -1,17 +1,19 @@
 import { KpiRail } from "../components/KpiRail";
 import { OverviewHero } from "../components/OverviewHero";
 import { TrackRecordCard } from "../components/TrackRecordCard";
+import { NetworkSwitch } from "../components/NetworkSwitch";
 import { LiveFeed } from "../components/LiveFeed";
 import { TryItCard } from "../components/TryItCard";
 import Link from "next/link";
-import { AGENT_URL, getBooks, getReceipts, getTachiBooks, getTrackRecord } from "../lib/api";
+import { AGENT_URL, type HederaNetworkParam, getBooks, getReceipts, getTachiBooks, getTrackRecord } from "../lib/api";
 
 export const dynamic = "force-dynamic";
 
-export default async function Overview() {
+export default async function Overview({ searchParams }: { searchParams: Promise<{ network?: string }> }) {
+  const network: HederaNetworkParam = (await searchParams).network === "mainnet" ? "mainnet" : "testnet";
   const [books, receipts, tachi, trackRecord] = await Promise.all([
-    getBooks(),
-    getReceipts({ limit: 15 }),
+    getBooks(network),
+    getReceipts({ limit: 15, network }),
     getTachiBooks(),
     getTrackRecord(),
   ]);
@@ -21,14 +23,21 @@ export default async function Overview() {
     <main>
       {books ? (
         <>
-          <OverviewHero books={books} trackRecord={trackRecord} />
-          <KpiRail books={books} />
+          <OverviewHero books={books} trackRecord={trackRecord} network={network} />
+          <KpiRail books={books} network={network} />
         </>
       ) : (
-        <>
+        <section className="card hero">
+          <div className="hero-top">
+            <NetworkSwitch basePath="/" active={network} />
+          </div>
           <h1>Market data an agent can check, from an agent that pays its own way.</h1>
-          <p className="muted">The books are unavailable right now because the agent is unreachable.</p>
-        </>
+          <p className="muted">
+            {network === "mainnet"
+              ? "Mainnet books are unavailable right now."
+              : "The books are unavailable right now because the agent is unreachable."}
+          </p>
+        </section>
       )}
       {tachi?.configured ? (
         <p>
@@ -45,7 +54,7 @@ export default async function Overview() {
           <TryItCard agentUrl={AGENT_URL} />
         </div>
       </div>
-      <TrackRecordCard trackRecord={trackRecord} />
+      <TrackRecordCard key={network} trackRecord={trackRecord} initialNetwork={network} />
     </main>
   );
 }

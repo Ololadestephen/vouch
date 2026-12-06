@@ -44,8 +44,8 @@ export default async function BooksPage({ searchParams }: { searchParams: Promis
       </div>
       <BooksChart series={books.cumulativeSeries} netOutsideProfitUsd={books.summary.netOutsideProfitUsd} />
       <LedgerTable entries={books.entries} />
-      <KpiRail books={books} />
-      <BooksRail summary={books.summary} />
+      <KpiRail books={books} network={network} />
+      <BooksRail summary={books.summary} network={network} />
       <MarginTable rows={books.marginPerSale} />
       <PolicyPanel books={books} />
       {tachi?.configured ? <TachiSection tachi={tachi} /> : null}

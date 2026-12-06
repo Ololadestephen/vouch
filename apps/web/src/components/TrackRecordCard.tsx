@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ratioWidth, scaleToMax, segmentOpacity, stackWidths } from "../lib/bars";
+import type { HederaNetworkParam } from "../lib/api";
 import { formatDate } from "../lib/format";
 import type { NetworkTrackRecord, TrackRecordExample, TrackRecordResponse } from "../lib/track-record-types";
 import { CountUp } from "./CountUp";
@@ -163,8 +164,8 @@ function VotesBlock({ record }: { record: NetworkTrackRecord }) {
   );
 }
 
-export function TrackRecordCard({ trackRecord }: { trackRecord: TrackRecordResponse | null }) {
-  const [network, setNetwork] = useState<"testnet" | "mainnet">("testnet");
+export function TrackRecordCard({ trackRecord, initialNetwork }: { trackRecord: TrackRecordResponse | null; initialNetwork: HederaNetworkParam }) {
+  const [network, setNetwork] = useState<HederaNetworkParam>(initialNetwork === "mainnet" && trackRecord?.mainnet ? "mainnet" : "testnet");
   const record = network === "mainnet" ? trackRecord?.mainnet : trackRecord?.testnet;
   return (
     <section className="card">

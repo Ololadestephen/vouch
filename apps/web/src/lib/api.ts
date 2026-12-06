@@ -12,6 +12,8 @@ export const HASHSCAN = "https://hashscan.io/testnet";
 
 export type HederaNetworkParam = "testnet" | "mainnet";
 
+export const booksPath = (network: HederaNetworkParam): string => (network === "mainnet" ? "/books?network=mainnet" : "/books");
+
 export const hashScanFor = (chain: string): string => (chain === "hedera:mainnet" ? "https://hashscan.io/mainnet" : HASHSCAN);
 
 export type ReceiptRow = {

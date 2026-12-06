@@ -1,8 +1,9 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 import { HASHSCAN } from "../lib/api";
 import { CopyButton } from "./CopyButton";
 import { Nav } from "./Nav";
+import { NetworkBadge } from "./NetworkBadge";
 
 const AGENT_ACCOUNT = "0.0.11726403";
 const ANSWERS_TOPIC = "0.0.11726423";
@@ -21,7 +22,9 @@ export function Shell({ children }: { children: ReactNode }) {
             {ENS_NAME}
             <CopyButton text={ENS_NAME} />
           </span>
-          <span className="badge">Hedera testnet</span>
+          <Suspense fallback={<span className="badge">Hedera testnet</span>}>
+            <NetworkBadge />
+          </Suspense>
           <Nav />
         </div>
       </header>
