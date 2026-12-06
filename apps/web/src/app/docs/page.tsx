@@ -99,7 +99,8 @@ export default async function Docs() {
             : "Live price unavailable right now; see /health."}{" "}
           Price policy: 0.005 USDC base, adaptive with a 0.003 USDC floor, DISPUTED answers 50% off.
         </p>
-        <table>
+        <div className="scroll">
+        <table className="wraps">
           <thead>
             <tr>
               <th>Endpoint</th>
@@ -117,6 +118,7 @@ export default async function Docs() {
             ))}
           </tbody>
         </table>
+        </div>
       </section>
 
       <section className="card">
@@ -145,7 +147,7 @@ export default async function Docs() {
 
       <section className="card">
         <h2>Find Vouch</h2>
-        <table>
+        <table className="wraps">
           <tbody>
             <tr>
               <th>Live endpoint</th>
