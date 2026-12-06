@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
-import { HASHSCAN } from "../lib/api";
+import { ENS_NAME, MAINNET, TESTNET } from "../lib/networks";
 import { CopyButton } from "./CopyButton";
 import { Nav } from "./Nav";
 import { NetworkBadge } from "./NetworkBadge";
 
-const AGENT_ACCOUNT = "0.0.11726403";
-const ANSWERS_TOPIC = "0.0.11726423";
-const LEDGER_TOPIC = "0.0.11726426";
-const ENS_NAME = "vouch.eth";
+const FOOTER_ROWS = [
+  { label: "Testnet", network: TESTNET },
+  { label: "Mainnet", network: MAINNET },
+];
 
 export function Shell({ children }: { children: ReactNode }) {
   return (
@@ -31,10 +31,17 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="wrap content">{children}</div>
       <footer className="footer">
         <div className="wrap footer-inner mono">
-          <a href={`${HASHSCAN}/account/${AGENT_ACCOUNT}`}>Agent {AGENT_ACCOUNT}</a>
-          <a href={`${HASHSCAN}/topic/${ANSWERS_TOPIC}`}>HCS answers {ANSWERS_TOPIC}</a>
-          <a href={`${HASHSCAN}/topic/${LEDGER_TOPIC}`}>HCS ledger {LEDGER_TOPIC}</a>
-          <a href={`https://sepolia.explorer.ens.domains/name/${ENS_NAME}`}>{ENS_NAME} (Sepolia)</a>
+          {FOOTER_ROWS.map(({ label, network }) => (
+            <div key={label} className="footer-row">
+              <span className="micro">{label}</span>
+              <a href={`${network.hashScan}/account/${network.agent}`}>Agent {network.agent}</a>
+              <a href={`${network.hashScan}/topic/${network.answers}`}>HCS answers {network.answers}</a>
+              <a href={`${network.hashScan}/topic/${network.ledger}`}>HCS ledger {network.ledger}</a>
+            </div>
+          ))}
+          <div className="footer-row">
+            <a href={`https://sepolia.explorer.ens.domains/name/${ENS_NAME}`}>{ENS_NAME} (Sepolia)</a>
+          </div>
         </div>
       </footer>
     </>

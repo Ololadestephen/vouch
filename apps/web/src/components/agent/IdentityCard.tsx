@@ -78,7 +78,7 @@ export function IdentityCard({ identity }: { identity: Identity }) {
           <dd>
             {hcs14.uaid ? <HashChip value={hcs14.uaid} href={hcs14.registryUrl ?? undefined} /> : "not registered"}
           </dd>
-          <dt>Hedera account</dt>
+          <dt>Hedera testnet account</dt>
           <dd className="mono">
             {hedera.accountId ? <a href={hedera.hashScanAccountUrl ?? `${HASHSCAN}/account/${hedera.accountId}`}>{hedera.accountId}</a> : "unknown"}
             {hedera.evmAddress ? ` · ${hedera.evmAddress}` : ""}

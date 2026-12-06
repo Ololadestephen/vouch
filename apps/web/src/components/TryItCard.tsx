@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SDK_SNIPPET } from "../lib/sdk-snippet";
 import { CopyButton } from "./CopyButton";
 import { Sk } from "./Skeleton";
 
@@ -15,10 +16,6 @@ const TARGETS = [
   { id: "BTC-USD", label: "price BTC-USD", path: "/v1/price?pair=BTC-USD" },
   { id: "signal", label: "signal HBAR", path: "/v1/signal?asset=HBAR" },
 ];
-
-const SDK = `import { createVouchClient } from "@vouch/client";
-const vouch = createVouchClient({ accountId: process.env.HEDERA_ACCOUNT_ID!, privateKey: process.env.HEDERA_PRIVATE_KEY! });
-const quote = await vouch.price("HBAR-USDC"); // 402 -> Hedera USDC settlement -> signed HCS-anchored answer`;
 
 const MCP = `{
   "mcpServers": {
@@ -36,7 +33,7 @@ export function TryItCard({ agentUrl }: { agentUrl: string }) {
   const [probe, setProbe] = useState<Probe | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const snippets = { sdk: SDK, curl: `curl -i "${agentUrl}${target?.path ?? ""}"`, mcp: MCP };
+  const snippets = { sdk: SDK_SNIPPET, curl: `curl -i "${agentUrl}${target?.path ?? ""}"`, mcp: MCP };
 
   async function run() {
     setLoading(true);

@@ -302,8 +302,8 @@ a.chip:hover {
 
 .footer-inner {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
+  flex-direction: column;
+  gap: 8px;
   padding-top: 16px;
   padding-bottom: 16px;
 }
@@ -1596,4 +1596,15 @@ main,
   .disclosure-body {
     padding: 8px 16px 16px;
   }
+}
+
+.footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 24px;
+}
+
+.footer-row .micro {
+  min-width: 72px;
 }

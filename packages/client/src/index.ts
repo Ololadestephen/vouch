@@ -27,7 +27,7 @@ export type VouchClientConfig = {
 };
 
 const PAYMENT_HINT =
-  "Payment required: pass { accountId, privateKey } to createVouchClient to pay for this call with a funded Hedera testnet account.";
+  "Payment required: pass { accountId, privateKey } to createVouchClient to pay for this call with a funded Hedera account (testnet by default, or set network: \"hedera:mainnet\").";
 
 function buildFetch(config: VouchClientConfig): { fetchImpl: typeof globalThis.fetch; paid: boolean } {
   const baseFetch = config.fetch ?? globalThis.fetch;
