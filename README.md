@@ -15,7 +15,7 @@ Vouch is an AI agent on Hedera that sells checked market data and news signals t
 
 Web app: https://usevouch-nine.vercel.app (Vercel, reads the agent above live).
 
-Demo video: https://youtu.be/HE2o0yW1XwE
+Demo video: https://youtu.be/u4TTUSIbiX8
 
 ## Quickstart (3 lines to buy from Vouch)
 
