@@ -22,6 +22,7 @@ const records = buildVouchEnsRecords({
   erc8004AgentId: "248",
   agentAccountId: "0.0.11726403",
   agentEvmAddress: AGENT,
+  mainnetAgentAccountId: "0.0.10976861",
   holUaid: "uaid:aid:test",
 });
 
@@ -55,6 +56,9 @@ describe("buildVouchEnsRecords", () => {
     expect(context).toContain("uaid:aid:test");
     expect(context).toContain("0.0.429274");
     expect(context).toContain("0.0.456858");
+    expect(context).toContain("- Hedera mainnet account: 0.0.10976861");
+    expect(context).toContain("- MCP: vouch-mcp (npm @ololadestephen/vouch-client)");
+    expect(context).not.toContain("@vouch/client");
   });
 
   it("uses a custom web URL when given", () => {
@@ -76,6 +80,13 @@ describe("buildVouchEnsRecords", () => {
       { version: 1, chainType: 0, chainId: 296n, address: null },
       { version: 1, chainType: 0, chainId: 295n, address: "0x000000000000000000000000000000000006f89a" },
     ]);
+  });
+
+  it("exposes one resolver call per record key", () => {
+    expect(Object.keys(records.recordCalls)).toContain("agent-context");
+    expect(Object.keys(records.recordCalls)).toContain(PAYMENT_PREFERENCE_DATA_KEY);
+    const decoded = decodeFunctionData({ abi: PERMISSIONED_RESOLVER_ABI, data: records.recordCalls["agent-context"] as `0x${string}` });
+    expect(decoded.functionName).toBe("setText");
   });
 
   it("DNS-encodes the name", () => {

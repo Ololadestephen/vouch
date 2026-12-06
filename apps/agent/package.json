@@ -26,7 +26,7 @@
     "bootstrap:mainnet": "tsx src/scripts/bootstrap-mainnet.ts",
     "test:mainnet": "tsx src/scripts/test-mainnet.ts",
     "test:idempotency": "tsx src/scripts/test-idempotency.ts",
-    "update:ens-payment": "tsx src/scripts/update-ens-payment-preference.ts"
+    "update:ens-record": "tsx src/scripts/update-ens-record.ts"
   },
   "dependencies": {
     "@hashgraph/hedera-agent-kit": "4.2.0",

@@ -76,6 +76,7 @@ export type VouchEnsRecordsInput = {
   erc8004AgentId: string;
   agentAccountId: string;
   agentEvmAddress: Hex;
+  mainnetAgentAccountId?: string;
   holUaid?: string;
   webUrl?: string;
 };
@@ -90,12 +91,13 @@ function agentContext(input: VouchEnsRecordsInput): string {
     "# Vouch",
     "AI agent on Hedera that sells checked market data and news signals to other agents, paid per call over x402 in USDC, with signed HCS receipts and public books.",
     `- Hedera account: ${input.agentAccountId} (EVM ${input.agentEvmAddress})`,
+    ...(input.mainnetAgentAccountId ? [`- Hedera mainnet account: ${input.mainnetAgentAccountId}`] : []),
     `- ERC-8004: eip155:${HEDERA_TESTNET_CHAIN_ID}:${HEDERA_TESTNET_ERC8004_REGISTRY} #${input.erc8004AgentId} (contract ${HEDERA_TESTNET_ERC8004_CONTRACT_ID})`,
     ...(input.holUaid ? [`- HCS-14 UAID: ${input.holUaid}`] : []),
     "- Payments: x402 v2, USDC 0.0.429274 on Hedera testnet or USDC 0.0.456858 on Hedera mainnet via Blocky402",
     `- Endpoints: ${base}/v1/price, ${base}/v1/signal, ${base}/v1/receipt/{id}, ${base}/v1/books`,
     `- Agent card: ${base}/.well-known/agent.json`,
-    "- MCP: vouch-mcp (package @vouch/client)",
+    "- MCP: vouch-mcp (npm @ololadestephen/vouch-client)",
   ].join("\n");
 }
 
@@ -127,7 +129,11 @@ export function buildVouchEnsRecords(input: VouchEnsRecordsInput) {
     ...Object.entries(textRecords).map(([key, value]) => call("setText", [dnsNameHex, key, value])),
     call("setData", [dnsNameHex, PAYMENT_PREFERENCE_DATA_KEY, ensip31DataHex]),
   ];
-  return { ensip25Key, textRecords, ensip31DataHex, dnsNameHex, resolverCalls };
+  const recordCalls: Record<string, Hex> = {
+    ...Object.fromEntries(Object.entries(textRecords).map(([key, value]) => [key, call("setText", [dnsNameHex, key, value])])),
+    [PAYMENT_PREFERENCE_DATA_KEY]: call("setData", [dnsNameHex, PAYMENT_PREFERENCE_DATA_KEY, ensip31DataHex]),
+  };
+  return { ensip25Key, textRecords, ensip31DataHex, dnsNameHex, resolverCalls, recordCalls };
 }
 
 export type ResolvedEnsIdentity = {

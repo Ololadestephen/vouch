@@ -41,6 +41,7 @@ const records = buildVouchEnsRecords({
   erc8004AgentId,
   agentAccountId,
   agentEvmAddress: agentEvmAddress as `0x${string}`,
+  mainnetAgentAccountId: config.mainnetAgentAccountId,
   holUaid: config.holUaid,
   webUrl,
 });
