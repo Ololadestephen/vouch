@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { type ReceiptRow, formatClock, formatPrice, formatTime, shortAccount } from "../lib/api";
 import { sourceDots } from "../lib/source-dots";
 import { StatusPill } from "./StatusPill";
@@ -32,12 +31,11 @@ const COMPACT_ROWS = 6;
 function CompactRows({ receipts, allHref }: { receipts: ReceiptRow[]; allHref: string }) {
   return (
     <div className="ticker compact">
-      {receipts.slice(0, COMPACT_ROWS).map((row, index) => (
+      {receipts.slice(0, COMPACT_ROWS).map((row) => (
         <Link
           key={row.receiptId}
           href={`/receipts/${row.receiptId}`}
           className="ticker-row"
-          style={{ "--i": index } as CSSProperties}
         >
           <span className="t-time mono">{formatClock(row.createdAt)}</span>
           <span className="t-pair mono">
@@ -101,11 +99,11 @@ export function LiveFeed({
             </span>
             <span role="columnheader" />
           </div>
-          {receipts.map((row, index) => {
+          {receipts.map((row) => {
             const buyer = row.payment?.buyerAccountId ?? null;
             const paid = row.payment?.priceAtomic ? Number(row.payment.priceAtomic) / 1_000_000 : null;
             return (
-              <div key={row.receiptId} className="ticker-row" role="row" style={{ "--i": Math.min(index, 12) } as CSSProperties}>
+              <div key={row.receiptId} className="ticker-row" role="row">
                 <span className="t-time mono" role="cell">
                   {formatTime(row.createdAt)}
                 </span>

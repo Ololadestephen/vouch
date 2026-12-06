@@ -871,10 +871,6 @@ ol.plain li {
   flex: 1;
 }
 
-.fade-in {
-  opacity: 0;
-  animation: fade-in 400ms ease forwards;
-}
 
 @keyframes pulse-ring {
   0% {
@@ -898,17 +894,6 @@ ol.plain li {
   }
 }
 
-@keyframes fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -918,9 +903,6 @@ ol.plain li {
     transition: none !important;
   }
 
-  .fade-in {
-    opacity: 1;
-  }
 }
 
 @media (max-width: 767px) {
@@ -1124,8 +1106,6 @@ ol.plain li {
 }
 
 .ticker-row {
-  animation: fade-in 400ms ease both;
-  animation-delay: calc(var(--i, 0) * 30ms);
   overflow-wrap: anywhere;
   transition: background-color var(--ease);
 }
@@ -1153,9 +1133,17 @@ ol.plain li {
 }
 
 .dots {
-  display: inline-flex;
-  flex-wrap: wrap;
+  display: flex;
+  flex-wrap: nowrap;
   gap: 4px;
+}
+
+.t-dots {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 0;
 }
 
 .dot {
@@ -1373,12 +1361,6 @@ ol.plain li {
   white-space: nowrap;
 }
 
-@media (min-width: 960px) {
-  .col-4 > .card {
-    position: sticky;
-    top: 72px;
-  }
-}
 
 .receipt-value {
   margin: 8px 0 12px;
